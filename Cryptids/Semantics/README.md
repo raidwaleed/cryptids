@@ -376,7 +376,7 @@ Care is required when interpreting a Lean theorem of type `Halts M ↔ ZFInconsi
 2. **Zero-axiom specification & constructive proof-search equivalence (enforced by `comparator`):**
    To eliminate quotient axioms from the specification layer itself and rule out classical shortcuts through `Classical.choice`, `Classical.em`, or `not_zfInconsistent`:
    - **Quotient-free, zero-axiom specification (`comparator/zero_axioms.json`, `permitted_axioms = []`):** `ConjectureMachines.ListBlank` represents half-tapes concretely as canonical blank-trimmed lists (`structure ListBlank (Γ : Type*) [Inhabited Γ] where ofTrimmed ::`, `Challenge.lean`, `Cryptids/Machines.lean`), so `ListBlank`, `Tape`, `Halts`, `Machine`, `BundledMachine`, `PAProvable`, all twenty `candidate_fewer_states` theorems, and syntactic `PA` consistency (`Semantics.PA.not_paProvable_false`) depend on **zero axioms (`[]`)**.
-   - **Constructive equivalences (`comparator/constructive.json`, `permitted_axioms = ["propext", "Quot.sound"]`):** **Nineteen** state-reduction halting equivalences (`Goldbach21.candidate_equivalent`, `Goldbach19.candidate_equivalent`, `Zf380.candidate_equivalent`, `Zf173.candidate_equivalent`, `Riemann104.candidate_equivalent`, `Riemann95.candidate_equivalent`, `Riemann80.candidate_equivalent`, `ErdosTernary14.candidate_equivalent`, `Brocard26.candidate_equivalent`, `Brocard23.candidate_equivalent`, `Brocard22.candidate_equivalent`, `Kurepa18.candidate_equivalent`, `WeakCollatz41.candidate_equivalent`, `WeakCollatz27.candidate_equivalent`, `WeakCollatz17.candidate_equivalent`, `WeakCollatz16.candidate_equivalent`, `WeakCollatz15.candidate_equivalent`, `Lemoine24.candidate_equivalent`, `CatalanMersenne16.candidate_equivalent`), **all four** ZF machine-to-proof-search equivalences (`Zf393.halts_zf393_iff_zfInconsistent`, `Zf380.Semantics.halts_candidate_iff_zfInconsistent`, `Zf173.Semantics.halts_candidate_iff_zfInconsistent`, `Semantics.Zf.halts_zf432_iff_wadeZFInconsistent`), $\Sigma_1^0$ `PA` standard-model adequacy (`paHalts_holds_iff_halts`, `paZFInconsistent_holds_iff_zfInconsistent`), `Brocard27.halts_brocard27_iff_exists_square`, `Brocard26.Semantics.halts_candidate_iff_exists_square`, `Brocard23.Semantics.halts_candidate_iff_exists_square`, `Brocard22.Semantics.halts_candidate_iff_exists_square`, the `WeakCollatz{75,41,27,17,16,15}` nontrivial-cycle and Böhm–Sontacchi Diophantine equivalences, `Legendre21.halts_legendre21_iff_exists_gap`, `Kurepa19.halts_kurepa19_iff_exists_dvd`, `Kurepa18.Semantics.halts_candidate_iff_exists_dvd`, `Oppermann22.halts_oppermann22_iff_exists_gap`, `Legendre20.halts_legendre20_iff_exists_gap`, `Oppermann21.halts_oppermann21_iff_exists_gap`, `Lemoine25.halts_lemoine25_iff_exists_counterexample`, `Lemoine24.Semantics.halts_candidate_iff_exists_counterexample`, `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, and `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum` (69 theorems total) are proved **constructively in Lean** with **zero `Classical.choice`, zero Excluded Middle, and zero Markov's Principle**:
+   - **Constructive equivalences (`comparator/constructive.json`, `permitted_axioms = ["propext", "Quot.sound"]`):** **Nineteen** state-reduction halting equivalences (`Goldbach21.candidate_equivalent`, `Goldbach19.candidate_equivalent`, `Zf380.candidate_equivalent`, `Zf173.candidate_equivalent`, `Riemann104.candidate_equivalent`, `Riemann95.candidate_equivalent`, `Riemann80.candidate_equivalent`, `ErdosTernary14.candidate_equivalent`, `Brocard26.candidate_equivalent`, `Brocard23.candidate_equivalent`, `Brocard22.candidate_equivalent`, `Kurepa18.candidate_equivalent`, `WeakCollatz41.candidate_equivalent`, `WeakCollatz27.candidate_equivalent`, `WeakCollatz17.candidate_equivalent`, `WeakCollatz16.candidate_equivalent`, `WeakCollatz15.candidate_equivalent`, `Lemoine24.candidate_equivalent`, `CatalanMersenne16.candidate_equivalent`), **all four** ZF machine-to-proof-search equivalences (`Zf393.halts_zf393_iff_zfInconsistent`, `Zf380.Semantics.halts_candidate_iff_zfInconsistent`, `Zf173.Semantics.halts_candidate_iff_zfInconsistent`, `Semantics.Zf.halts_zf432_iff_wadeZFInconsistent`), $\Sigma_1^0$ `PA` standard-model adequacy (`paHalts_holds_iff_halts`, `paZFInconsistent_holds_iff_zfInconsistent`), `Brocard27.halts_brocard27_iff_exists_square`, `Brocard26.Semantics.halts_candidate_iff_exists_square`, `Brocard23.Semantics.halts_candidate_iff_exists_square`, `Brocard22.Semantics.halts_candidate_iff_exists_square`, the `WeakCollatz{75,41,27,17,16,15}` nontrivial-cycle and Böhm–Sontacchi Diophantine equivalences, `Legendre21.halts_legendre21_iff_exists_gap`, `Kurepa19.halts_kurepa19_iff_exists_dvd`, `Kurepa18.Semantics.halts_candidate_iff_exists_dvd`, `Oppermann22.halts_oppermann22_iff_exists_gap`, `Legendre20.halts_legendre20_iff_exists_gap`, `Oppermann21.halts_oppermann21_iff_exists_gap`, `Lemoine25.halts_lemoine25_iff_exists_counterexample`, `Lemoine24.Semantics.halts_candidate_iff_exists_counterexample`, `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, `CatalanMersenne16.Semantics.halts_candidate_iff_exists_composite`, `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`, and `LehmerTotient48.halts_lehmerTotient48_iff_exists_totientRec` (73 theorems total) are proved **constructively in Lean** with **zero `Classical.choice`, zero Excluded Middle, and zero Markov's Principle**:
    - **Forward completeness (`ZFInconsistent → Halts M`):** Given a finite derivation tree `d : ZFProvable (zfMem 0 0)`, structural induction extracts an explicit step count `s` and halting configuration `c` with `nSteps M s init = some c ∧ step M c = none` (no `by_contra` / unbounded search).
    - **Backward soundness (`Halts M → ZFInconsistent`):** Given `h : Halts M`, constructive induction along `StateTransition.evalInduction'` extracts the finite execution trace from `init` and decodes a valid `ZFProvable (zfMem 0 0)` derivation.
    - **Comparator gate:** [`comparator/zero_axioms.json`](../../comparator/zero_axioms.json) (`[]`), [`comparator/constructive.json`](../../comparator/constructive.json), [`comparator/zf_380.json`](../../comparator/zf_380.json), [`comparator/zf_173_constructive.json`](../../comparator/zf_173_constructive.json), [`comparator/goldbach_21.json`](../../comparator/goldbach_21.json), [`comparator/goldbach_19_reduction.json`](../../comparator/goldbach_19_reduction.json), [`comparator/riemann_104.json`](../../comparator/riemann_104.json), [`comparator/riemann_95_reduction.json`](../../comparator/riemann_95_reduction.json), [`comparator/riemann_80_reduction.json`](../../comparator/riemann_80_reduction.json), [`comparator/weak_collatz_41_reduction.json`](../../comparator/weak_collatz_41_reduction.json), [`comparator/weak_collatz_27_reduction.json`](../../comparator/weak_collatz_27_reduction.json), [`comparator/weak_collatz_17_reduction.json`](../../comparator/weak_collatz_17_reduction.json), [`comparator/weak_collatz_16_reduction.json`](../../comparator/weak_collatz_16_reduction.json), and [`comparator/weak_collatz_15_reduction.json`](../../comparator/weak_collatz_15_reduction.json) (`["propext", "Quot.sound"]`) enforce these axiom bounds in CI, automatically rejecting any proof that invokes `Classical.choice` (including `not_zfInconsistent` in [`Zf/Soundness.lean`](./Zf/Soundness.lean) or `Classical.em` + [`digama0/ConZF`](https://github.com/digama0/ConZF)).
@@ -1184,3 +1184,45 @@ with `divisorSumBelow n m` the sum of the divisors `d < m` of `n`, defined by re
    (`Nat.Perfect N ↔ sig N N = N` for `N > 0`) gives `halts_oddPerfect24_iff_exists_odd_perfect`,
    and `halts_oddPerfect24_iff_not_oddPerfect` uses Markov's Principle via `by_contra` (as in
    Section 9).
+
+---
+
+## 19. 48-State Lehmer's Totient Problem Machine ([`LehmerTotient48.lean`](./LehmerTotient48.lean))
+
+In [`Cryptids/LehmerTotient48.lean`](../LehmerTotient48.lean) and
+[`Cryptids/Semantics/LehmerTotient48.lean`](./LehmerTotient48.lean), we formalize the 48-state
+binary Turing machine `lehmer_totient_48` for Lehmer's totient problem (D. H. Lehmer, 1932; Guy
+Problem B37):
+
+```lean
+theorem halts_lehmerTotient48_iff_exists_totientRec :
+    ConjectureMachines.Halts lehmerTotient48 ↔
+      ∃ n : ℕ, 1 < n ∧ totientRec n < n - 1 ∧ totientRec n ∣ n - 1
+
+theorem halts_lehmerTotient48_iff_exists_counterexample :
+    ConjectureMachines.Halts lehmerTotient48 ↔
+      ∃ n : ℕ, 1 < n ∧ ¬ n.Prime ∧ Nat.totient n ∣ n - 1
+
+theorem halts_lehmerTotient48_iff_not_lehmerTotient :
+    ConjectureMachines.Halts lehmerTotient48 ↔ ¬ LehmerTotientConjecture
+```
+
+with `totientRec n = totientAux n n` counting `k < n` with `Nat.gcd k n = 1` by recursion on `n`
+(`Cryptids/Propositions.lean`), avoiding `Finset.range` and `Classical.choice`.
+
+1. **Machine (`LehmerTotient48.lean`)**: Starting from the all-blank tape in state `0` (`BOOT`),
+   `boot_16` reaches `stageCfg 3` in `16` steps via the 3-state prefix builder (`W0..W2`). Each
+   stage `n ≥ 3` runs `k = 2, ..., n - 1` (`m = n - k`) and trial divisors `d = 2, ..., k`
+   (`a = k - d`) on `1^phi 0 1^a 0 [0 1^(d - 1)] 0 1^m`: `walkL_all` tests `d ∣ a` (`d ∣ k`), and
+   whenever `d ∣ k`, `walkR_all` tests `d ∣ m` (`d ∣ n`). `dLoop_step` and `kLoop` accumulate
+   `phi = totientRec n`; `sub_all` subtracts `phi` right-to-left from `n - 1` to obtain
+   `1^phi 0 1^r` (`r = (n - 1) - phi`); if `r = 0` (prime), `lehmer_prime` restores `1^(n - 1)`
+   and advances to `stageCfg (n + 1)`; if `r > 0` (composite), `walkR_all` tests `phi ∣ r`
+   (`↔ phi ∣ n - 1`), reaching the unique halting cell `(47, 0)` (`lehmer_halt`) iff `phi ∣ r` and
+   otherwise advancing to `stageCfg (n + 1)` (`lehmer_nondiv`). This yields
+   `halts_iff_exists_totientRec` with `["propext", "Quot.sound"]` only.
+2. **Semantics (`Semantics/LehmerTotient48.lean`)**: exports
+   `halts_lehmerTotient48_iff_exists_totientRec` constructively, bridges `totientRec n = Nat.totient n`
+   via `totientRec_eq_totient` and `Nat.totient_eq_iff_prime` for
+   `halts_lehmerTotient48_iff_exists_counterexample`, and uses Markov's Principle via `by_contra`
+   for `halts_lehmerTotient48_iff_not_lehmerTotient`.

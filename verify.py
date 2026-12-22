@@ -83,6 +83,11 @@ It independently:
      every later trial start (`T` entered from `A`) the whole tape and the head are the
      trial layout of `Cryptids/OddPerfect24.lean`; from prepared first trials of
      `N = 3, ..., 40` the machine halts in `V` exactly for the perfect numbers `6` and `28`.
+   - Lehmer's totient (48 states): the first 16 steps reach `stageCfg 3`, and at every later
+     entry to `BOOT` reading `1` the tape is `1^(φ(n)) 0 1^((n - 1) - φ(n))`
+     (`Cryptids/LehmerTotient48.lean`), visiting all 95/95 defined transitions on the blank
+     tape; from a planted `(φ, r)` grid (`1 ≤ φ ≤ 8`, `0 ≤ r ≤ 16`) the machine halts at
+     `(47, 0)` iff `r > 0` and `φ ∣ r`.
 """
 
 from __future__ import annotations
@@ -91,6 +96,7 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import math
 import pathlib
 import re
 import sys
@@ -707,6 +713,24 @@ ODD_PERFECT_24 = {
     ),
     "table_file_sha256": (
         "db44aeea24e1204ee0b7556e9f890d3aeaef470c319aa7ce6eba4dba5d8a78e5"
+    ),
+}
+
+
+# A new machine with no reference, checked like `odd_perfect_24`.
+LEHMER_TOTIENT_48 = {
+    "id": "lehmer_totient_48",
+    "path": "artifacts/lehmer_totient_48",
+    "lean_file": "Cryptids/Machines.lean",
+    "lean_def": "lehmerTotient48",
+    "proof_path": "Cryptids/LehmerTotient48.lean",
+    "challenge_path": "Challenge.lean",
+    "states": 48,
+    "machine_sha256": (
+        "cff22f40b248ea9645c378e4af0ec6648a48b0d41a1fdd68a36f82b8a525b79f"
+    ),
+    "table_file_sha256": (
+        "cff22f40b248ea9645c378e4af0ec6648a48b0d41a1fdd68a36f82b8a525b79f"
     ),
 }
 
@@ -3693,6 +3717,122 @@ def verify_odd_perfect_24(machine: Machine, steps: int) -> dict[str, object]:
   }
 
 
+def verify_lehmer_totient_48(machine: Machine, steps: int) -> dict[str, object]:
+  """Checks the blank-tape run and planted Lehmer tests of `Cryptids/LehmerTotient48.lean`."""
+  proof_text = (ROOT / str(LEHMER_TOTIENT_48["proof_path"])).read_text(
+      encoding="utf-8"
+  )
+  assert "theorem halts_iff_exists_totientRec" in proof_text
+  assert "theorem boot_16 : nSteps M 16 init = some (stageCfg 3)" in proof_text
+  halting = [
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is None
+  ]
+  assert halting == [(47, 0)], f"lehmer_totient_48 halting entries: {halting}"
+  defined = {
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is not None
+  }
+
+  def totient(n: int) -> int:
+    return sum(1 for k in range(1, n) if math.gcd(k, n) == 1)
+
+  def tape_bits(ones: set[int]) -> tuple[str, int]:
+    lo, hi = min(ones), max(ones)
+    return "".join("1" if i in ones else "0" for i in range(lo, hi + 1)), lo
+
+  # 1. Blank-tape simulation: verify 16-step boot and every stage n at BOOT(1).
+  ones: set[int] = set()
+  used: set[tuple[int, int]] = set()
+  head, state = 0, 0
+  cur_n = 3
+  boot_verified = False
+  stages_verified = 0
+  for step in range(1, steps + 1):
+    sym = int(head in ones)
+    tr = machine.table[state][sym]
+    assert tr is not None, f"lehmer_totient_48 halted at step {step} in ({state}, {sym})"
+    used.add((state, sym))
+    if tr.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += tr.direction
+    state = tr.next_state
+    if not boot_verified and state == 1:
+      bits, lo = tape_bits(ones)
+      assert step == 16 and bits == "1000101" and head - lo == 2, (
+          f"lehmer_totient_48 boot mismatch at step {step}: {bits} @ {head - lo}"
+      )
+      boot_verified = True
+    if state == 0 and (head in ones):
+      bits, lo = tape_bits(ones)
+      phi = totient(cur_n)
+      rem = (cur_n - 1) - phi
+      expected = "1" * phi + ("0" + "1" * rem if rem > 0 else "")
+      assert bits == expected and head == lo, (
+          f"lehmer_totient_48 stage n={cur_n}: got {bits} @ {head - lo}, expected {expected}"
+      )
+      stages_verified += 1
+      cur_n += 1
+  assert boot_verified, "lehmer_totient_48 never completed boot"
+  if steps >= 200_000:
+    assert cur_n - 1 >= 22, f"lehmer_totient_48 only reached n={cur_n - 1} in {steps} steps"
+    assert used == defined, (
+        f"lehmer_totient_48 blank-tape missed transitions: {sorted(defined - used)}"
+    )
+
+  # 2. Planted Lehmer-entry grid: 1 <= phi <= 8, 0 <= r <= 16.
+  planted_halts = 0
+  planted_advances = 0
+  for phi in range(1, 9):
+    for rem in range(0, 17):
+      init_str = "1" * phi + ("0" + "1" * rem if rem > 0 else "")
+      p_ones = {i for i, ch in enumerate(init_str) if ch == "1"}
+      p_head, p_state = 0, 0
+      expect_halt = rem > 0 and (rem % phi == 0)
+      for _ in range(100_000):
+        sym = int(p_head in p_ones)
+        tr = machine.table[p_state][sym]
+        if tr is None:
+          assert expect_halt and (p_state, sym) == (47, 0), (
+              f"lehmer_totient_48 planted ({phi}, {rem}) unexpected halt ({p_state}, {sym})"
+          )
+          planted_halts += 1
+          break
+        if tr.write:
+          p_ones.add(p_head)
+        else:
+          p_ones.discard(p_head)
+        p_head += tr.direction
+        p_state = tr.next_state
+        if p_state == 1:
+          assert not expect_halt, f"lehmer_totient_48 planted ({phi}, {rem}) missed halt"
+          bits, lo = tape_bits(p_ones)
+          expected_next = "100010" + "1" * (phi + rem)
+          assert bits == expected_next and p_head - lo == 2, (
+              f"lehmer_totient_48 planted ({phi}, {rem}) bad next tape: {bits}"
+          )
+          planted_advances += 1
+          break
+      else:
+        raise AssertionError(f"lehmer_totient_48 planted ({phi}, {rem}) timed out")
+
+  return {
+      "steps_simulated": steps,
+      "stages_verified": stages_verified,
+      "last_number": cur_n - 1,
+      "planted_halts": planted_halts,
+      "planted_advances": planted_advances,
+      "transitions_used_blank": len(used),
+      "transitions_defined": len(defined),
+  }
+
+
 def verify_goldbach_19(
     machine: Machine, steps: int
 ) -> dict[str, object]:
@@ -4766,6 +4906,47 @@ def run_verification(
         f" ({odd_perfect_sim['steps_simulated']:,} steps, up to N ="
         f" {odd_perfect_sim['last_number']}); planted N = 3..40 halt in V exactly for"
         f" {odd_perfect_sim['planted_halts']}"
+    )
+
+  # Lehmer's totient problem: table, SHA-256, Lean definitions, and simulation.
+  lspec = LEHMER_TOTIENT_48
+  lt_text = (ROOT / str(lspec["path"]) / "machine.txt").read_text(encoding="utf-8")
+  assert sha256_bytes(lt_text.encode("utf-8")) == lspec["table_file_sha256"], (
+      "lehmer_totient_48 table file SHA-256 mismatch"
+  )
+  lm = parse_canonical_machine(lt_text)
+  assert lm.states == lspec["states"], (
+      f"lehmer_totient_48 state count mismatch: {lm.states}"
+  )
+  assert lm.sha256 == lspec["machine_sha256"], (
+      f"lehmer_totient_48 machine SHA-256 mismatch: {lm.sha256}"
+  )
+  for lean_path in (lspec["lean_file"], lspec["challenge_path"]):
+    assert (
+        parse_lean_machine_def(
+            (ROOT / str(lean_path)).read_text(encoding="utf-8"),
+            str(lspec["lean_def"]),
+            expected_table_path=f"{lspec['path']}/machine.txt",
+        ).table
+        == lm.table
+    ), f"{lean_path} lehmer_totient_48 table mismatch"
+  assert "theorem halts_lehmerTotient48_iff_exists_totientRec" in (
+      ROOT / "Challenge.lean"
+  ).read_text(encoding="utf-8")
+  lehmer_sim = verify_lehmer_totient_48(lm, steps)
+  report["candidates"]["lehmer_totient_48"] = {
+      "states": lm.states,
+      "machine_sha256": lm.sha256,
+  }
+  report["simulations"]["lehmer_totient_48"] = lehmer_sim
+  if verbose:
+    print(
+        f"[PASS] Lehmer totient 48 ({lm.states} states, SHA-256 {lm.sha256[:16]}...):"
+        f" 16-step boot + {lehmer_sim['stages_verified']} stages verified on blank tape"
+        f" ({lehmer_sim['steps_simulated']:,} steps, up to n = {lehmer_sim['last_number']},"
+        f" {lehmer_sim['transitions_used_blank']}/{lehmer_sim['transitions_defined']} active"
+        f" edges); planted grid: {lehmer_sim['planted_halts']} halts at (47, 0),"
+        f" {lehmer_sim['planted_advances']} advances"
     )
 
   # 5. Concrete blank-tape lockstep simulations

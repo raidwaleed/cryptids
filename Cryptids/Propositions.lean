@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.SetTheory.ZFC.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.Totient
 public import Cryptids.Machines
 
 /-!
@@ -54,6 +55,9 @@ constructions and halting proofs:
 10. **Odd Perfect Number Conjecture** (`OddPerfectConjecture`):
     Every perfect number is even (`odd_perfect_24`); `divisorSumBelow` is a choice-free sum of
     divisors for the constructive form.
+11. **Lehmer's Totient Problem** (`LehmerTotientConjecture`):
+    Every integer `n > 1` with `Nat.totient n ∣ n - 1` is prime (`lehmer_totient_48`);
+    `totientAux` / `totientRec` is a choice-free recursion for the constructive form.
 -/
 
 @[expose] public section
@@ -819,5 +823,21 @@ def divisorSumBelow (n : ℕ) : ℕ → ℕ
 whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
+
+/-! ## 14. Lehmer's Totient Problem -/
+
+/-- Choice-free count of `j < m` with `Nat.gcd j n = 1`. -/
+def totientAux (n : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | m + 1 => totientAux n m + if Nat.gcd m n = 1 then 1 else 0
+
+/-- Choice-free Euler's totient `φ(n)`, counting `k < n` with `Nat.gcd k n = 1`. Unlike Mathlib's
+`Nat.totient`, this definition does not depend on `Classical.choice`. -/
+def totientRec (n : ℕ) : ℕ := totientAux n n
+
+/-- **Lehmer's totient problem** (D. H. Lehmer, 1932; Guy B37): every integer `n > 1` such that
+`Nat.totient n ∣ n - 1` is prime. -/
+def LehmerTotientConjecture : Prop :=
+  ∀ n : ℕ, 1 < n → Nat.totient n ∣ n - 1 → n.Prime
 
 end ConjectureMachines

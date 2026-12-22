@@ -442,6 +442,11 @@ def oddPerfect24Rows : List (List (Option (Fin 2 × Dir × Fin 24))) :=
   load_machine_rows% "artifacts/odd_perfect_24/machine.txt"
 /-- 24-state odd perfect number machine. -/
 def oddPerfect24 : Machine 24 2 := Machine.ofRows oddPerfect24Rows
+/-- Rows of `lehmerTotient48`. -/
+def lehmerTotient48Rows : List (List (Option (Fin 2 × Dir × Fin 48))) :=
+  load_machine_rows% "artifacts/lehmer_totient_48/machine.txt"
+/-- 48-state Lehmer's totient problem machine. -/
+def lehmerTotient48 : Machine 48 2 := Machine.ofRows lehmerTotient48Rows
 end Machines
 
 attribute [-simp] Nat.add_eq_right Order.add_one_le_iff Order.lt_add_one_iff

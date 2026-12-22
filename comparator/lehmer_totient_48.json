@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Cryptids.Semantics.LehmerTotient48",
+  "theorem_names": [
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_exists_totientRec",
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_exists_counterexample",
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_not_lehmerTotient"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

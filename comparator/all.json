@@ -124,7 +124,10 @@
     "ConjectureMachines.CatalanMersenne16.Semantics.halts_candidate_iff_not_catalanMersenne",
     "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum",
     "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_exists_odd_perfect",
-    "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_not_oddPerfect"
+    "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_not_oddPerfect",
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_exists_totientRec",
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_exists_counterexample",
+    "ConjectureMachines.LehmerTotient48.halts_lehmerTotient48_iff_not_lehmerTotient"
   ],
   "permitted_axioms": [
     "propext",

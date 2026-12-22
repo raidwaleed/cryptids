@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.SetTheory.ZFC.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.Totient
 meta import Lean.Elab.Term
 
 /-!
@@ -57,8 +58,9 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   `Oppermann21.halts_oppermann21_iff_exists_gap`, the `lemoine_25` and `lemoine_24` equivalences
   `Lemoine25.halts_lemoine25_iff_exists_counterexample` and
   `Lemoine24.Semantics.halts_candidate_iff_exists_counterexample`, the `catalan_mersenne_18`
-  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, and the
-  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`
+  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, the
+  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`, and the
+  `lehmer_totient_48` equivalence `LehmerTotient48.halts_lehmerTotient48_iff_exists_totientRec`
   are verified **without `Classical.choice`**. Because `Zf/Soundness.lean` proves
   `not_zfInconsistent` via `ZFSet.{0}` (`Classical.choice`)—and `CIC + EM` proves `Con(ZF)` without
   choice (`digama0/ConZF`)—disallowing `Classical.choice` blocks classical `Con(ZF)` shortcuts for
@@ -66,7 +68,7 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   metatheory that cannot prove `Con(PA)` or `Con(ZF)` (see `Cryptids/Semantics/README.md`).
 - **Full gate (`comparator/all.json`; `permitted_axioms = ["propext", "Quot.sound",
   "Classical.choice"]`):**
-  Audits all 123 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
+  Audits all 126 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
   the `zf_157` state reduction (`Zf157.candidate_equivalent`, proved through first-order `PA`),
   negated-`Π₁⁰` Goldbach (`¬ GoldbachConjecture`, which uses Markov's Principle), analytic
   `RiemannHypothesis` equivalences, the `erdos_ternary_15` and `erdos_ternary_14` equivalences
@@ -79,9 +81,10 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   equivalences with `¬ KurepaConjecture`, the `oppermann_22` and `oppermann_21` equivalences with
   `¬ OppermannConjecture`, the `lemoine_25` and `lemoine_24` equivalences with
   `¬ LemoineConjecture`, the
-  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, and the `odd_perfect_24`
+  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, the `odd_perfect_24`
   equivalences with `∃ n, Odd n ∧ Nat.Perfect n` (`Nat.Perfect` uses `Classical.choice`) and with
-  `¬ OddPerfectConjecture` (Markov's Principle).
+  `¬ OddPerfectConjecture` (Markov's Principle), and the `lehmer_totient_48` equivalences with
+  `∃ n, 1 < n ∧ ¬ n.Prime ∧ Nat.totient n ∣ n - 1` and with `¬ LehmerTotientConjecture`.
 -/
 
 meta section
@@ -498,6 +501,11 @@ def oddPerfect24Rows : List (List (Option (Fin 2 × Dir × Fin 24))) :=
   load_machine_rows% "artifacts/odd_perfect_24/machine.txt"
 /-- 24-state odd perfect number machine. -/
 def oddPerfect24 : Machine 24 2 := Machine.ofRows oddPerfect24Rows
+/-- Rows of `lehmerTotient48`. -/
+def lehmerTotient48Rows : List (List (Option (Fin 2 × Dir × Fin 48))) :=
+  load_machine_rows% "artifacts/lehmer_totient_48/machine.txt"
+/-- 48-state Lehmer's totient problem machine. -/
+def lehmerTotient48 : Machine 48 2 := Machine.ofRows lehmerTotient48Rows
 end Machines
 
 /-- **Goldbach's Conjecture**: every even integer greater than 2 is the sum of two primes. -/
@@ -1046,6 +1054,20 @@ whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
 
+/-- Choice-free count of `j < m` with `Nat.gcd j n = 1`. -/
+def totientAux (n : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | m + 1 => totientAux n m + if Nat.gcd m n = 1 then 1 else 0
+
+/-- Choice-free Euler's totient `φ(n)`, counting `k < n` with `Nat.gcd k n = 1`. Unlike Mathlib's
+`Nat.totient`, this definition does not depend on `Classical.choice`. -/
+def totientRec (n : ℕ) : ℕ := totientAux n n
+
+/-- **Lehmer's totient problem** (D. H. Lehmer, 1932; Guy B37): every integer `n > 1` such that
+`Nat.totient n ∣ n - 1` is prime. -/
+def LehmerTotientConjecture : Prop :=
+  ∀ n : ℕ, 1 < n → Nat.totient n ∣ n - 1 → n.Prime
+
 /-- **Shortcut Collatz / Terras map** (Terras 1976): `n / 2` for even `n` and `(3 * n + 1) / 2`
 for odd `n`. -/
 def terras (n : ℕ) : ℕ :=
@@ -1565,5 +1587,18 @@ theorem halts_oddPerfect24_iff_exists_odd_perfect :
 theorem halts_oddPerfect24_iff_not_oddPerfect :
     ConjectureMachines.Halts oddPerfect24 ↔ ¬ OddPerfectConjecture := by sorry
 end OddPerfect24
+
+namespace LehmerTotient48
+/-- 48-state Lehmer's totient problem machine (`lehmer_totient_48`). -/
+abbrev lehmerTotient48 : Machine 48 2 := Machines.lehmerTotient48
+theorem halts_lehmerTotient48_iff_exists_totientRec :
+    ConjectureMachines.Halts lehmerTotient48 ↔
+      ∃ n : ℕ, 1 < n ∧ totientRec n < n - 1 ∧ totientRec n ∣ n - 1 := by sorry
+theorem halts_lehmerTotient48_iff_exists_counterexample :
+    ConjectureMachines.Halts lehmerTotient48 ↔
+      ∃ n : ℕ, 1 < n ∧ ¬ n.Prime ∧ Nat.totient n ∣ n - 1 := by sorry
+theorem halts_lehmerTotient48_iff_not_lehmerTotient :
+    ConjectureMachines.Halts lehmerTotient48 ↔ ¬ LehmerTotientConjecture := by sorry
+end LehmerTotient48
 
 end ConjectureMachines
