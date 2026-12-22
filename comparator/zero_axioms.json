@@ -10,6 +10,7 @@
     "ConjectureMachines.Riemann95.candidate_fewer_states",
     "ConjectureMachines.Riemann80.candidate_fewer_states",
     "ConjectureMachines.Riemann78.candidate_fewer_states",
+    "ConjectureMachines.Riemann77.candidate_fewer_states",
     "ConjectureMachines.ErdosTernary14.candidate_fewer_states",
     "ConjectureMachines.Brocard26.candidate_fewer_states",
     "ConjectureMachines.Brocard23.candidate_fewer_states",

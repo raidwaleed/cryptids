@@ -1,0 +1,12 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Cryptids.Riemann77",
+  "theorem_names": [
+    "ConjectureMachines.Riemann77.candidate_fewer_states",
+    "ConjectureMachines.Riemann77.candidate_equivalent"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound"
+  ]
+}

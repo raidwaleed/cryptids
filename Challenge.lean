@@ -377,6 +377,9 @@ namespace Machines
 /-- Rows of `riemann78`. -/ def riemann78Rows : List (List (Option (Fin 2 × Dir × Fin 78))) :=
   load_machine_rows% "artifacts/riemann_78/machine.txt"
 /-- 78-state RH candidate. -/ def riemann78 : Machine 78 2 := Machine.ofRows riemann78Rows
+/-- Rows of `riemann77`. -/ def riemann77Rows : List (List (Option (Fin 2 × Dir × Fin 77))) :=
+  load_machine_rows% "artifacts/riemann_77/machine.txt"
+/-- 77-state RH candidate. -/ def riemann77 : Machine 77 2 := Machine.ofRows riemann77Rows
 /-- Rows of `erdosTernary15`. -/
 def erdosTernary15Rows : List (List (Option (Fin 2 × Dir × Fin 15))) :=
   load_machine_rows% "baselines/tables/erdos_ternary_15.txt"
@@ -1245,6 +1248,19 @@ theorem halts_candidate_iff_not_riemannHypothesis :
     Halts candidate ↔ ¬ RiemannHypothesis := by sorry
 end Semantics
 end Riemann78
+
+namespace Riemann77
+/-- 78-state Riemann Hypothesis reference machine. -/
+abbrev reference : BundledMachine 2 := Machines.riemann78.bundle
+/-- 77-state Riemann Hypothesis candidate machine. -/
+abbrev candidate : BundledMachine 2 := Machines.riemann77.bundle
+theorem candidate_fewer_states : candidate.states < reference.states := by sorry
+theorem candidate_equivalent : Halts candidate ↔ Halts reference := by sorry
+namespace Semantics
+theorem halts_candidate_iff_not_riemannHypothesis :
+    Halts candidate ↔ ¬ RiemannHypothesis := by sorry
+end Semantics
+end Riemann77
 
 namespace ErdosTernary15
 /-- 15-state Erdős ternary machine (`erdos_ternary_15`, Stérin & Woods 2021). -/

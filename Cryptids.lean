@@ -12,6 +12,7 @@ public import Cryptids.Riemann104
 public import Cryptids.Riemann95
 public import Cryptids.Riemann80
 public import Cryptids.Riemann78
+public import Cryptids.Riemann77
 public import Cryptids.Riemann120
 public import Cryptids.Zf380
 public import Cryptids.Zf173
@@ -25,6 +26,7 @@ public import Cryptids.Semantics.Riemann120
 public import Cryptids.Semantics.Riemann95
 public import Cryptids.Semantics.Riemann80
 public import Cryptids.Semantics.Riemann78
+public import Cryptids.Semantics.Riemann77
 public import Cryptids.Semantics.Zf
 public import Cryptids.Semantics.Zf393
 public import Cryptids.ErdosTernary15
