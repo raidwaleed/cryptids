@@ -124,7 +124,10 @@
     "ConjectureMachines.CatalanMersenne16.Semantics.halts_candidate_iff_not_catalanMersenne",
     "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum",
     "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_exists_odd_perfect",
-    "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_not_oddPerfect"
+    "ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_not_oddPerfect",
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff",
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff_exists_counterexample",
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff_not_firoozbakht"
   ],
   "permitted_axioms": [
     "propext",

@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Cryptids.Semantics.Firoozbakht58",
+  "theorem_names": [
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff",
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff_exists_counterexample",
+    "ConjectureMachines.Firoozbakht58.halts_firoozbakht58_iff_not_firoozbakht"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

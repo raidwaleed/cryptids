@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.SetTheory.ZFC.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.Nth
 public import Cryptids.Machines
 
 /-!
@@ -54,6 +55,9 @@ constructions and halting proofs:
 10. **Odd Perfect Number Conjecture** (`OddPerfectConjecture`):
     Every perfect number is even (`odd_perfect_24`); `divisorSumBelow` is a choice-free sum of
     divisors for the constructive form.
+11. **Firoozbakht's Conjecture** (`FiroozbakhtConjecture`):
+    For every `n : ℕ`, `(Nat.nth Nat.Prime (n + 1)) ^ (n + 1) < (Nat.nth Nat.Prime n) ^ (n + 2)`
+    (`firoozbakht_58`); `nthPrime` is a choice-free prime enumeration for the constructive form.
 -/
 
 @[expose] public section
@@ -819,5 +823,39 @@ def divisorSumBelow (n : ℕ) : ℕ → ℕ
 whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
+
+/-! ## 14. Firoozbakht's Conjecture -/
+
+/-- Choice-free check whether `p` has a divisor `d` with `2 ≤ d < k`. -/
+def hasDivisorBelow (p : ℕ) : ℕ → Bool
+  | 0 => false
+  | 1 => false
+  | 2 => false
+  | d + 1 => if p % d == 0 then true else hasDivisorBelow p d
+
+/-- Choice-free boolean primality test by trial division. -/
+def isPrimeBool (p : ℕ) : Bool :=
+  decide (2 ≤ p) && !hasDivisorBelow p p
+
+/-- Bounded upward search for the next prime starting at `k` with `fuel` steps. -/
+def nextPrimeAux (k : ℕ) : ℕ → ℕ
+  | 0 => k
+  | fuel + 1 => if isPrimeBool k then k else nextPrimeAux (k + 1) fuel
+
+/-- Choice-free smallest prime strictly greater than `p`. -/
+def nextPrime (p : ℕ) : ℕ :=
+  nextPrimeAux (p + 1) (p.factorial + 1)
+
+/-- Choice-free 0-indexed enumeration of the primes (`2, 3, 5, 7, 11, …`). Unlike Mathlib's
+`Nat.nth Nat.Prime`, this definition does not depend on `Classical.choice`. -/
+def nthPrime : ℕ → ℕ
+  | 0 => 2
+  | n + 1 => nextPrime (nthPrime n)
+
+/-- **Firoozbakht's conjecture** (Farideh Firoozbakht, 1982): for every `n : ℕ` (0-indexed, so
+`p_0 = 2, p_1 = 3, …`), `p_{n+1} ^ (n + 1) < p_n ^ (n + 2)` (equivalently
+`p_{n+1} ^ (1 / (n + 2)) < p_n ^ (1 / (n + 1))`). -/
+def FiroozbakhtConjecture : Prop :=
+  ∀ n : ℕ, (Nat.nth Nat.Prime (n + 1)) ^ (n + 1) < (Nat.nth Nat.Prime n) ^ (n + 2)
 
 end ConjectureMachines

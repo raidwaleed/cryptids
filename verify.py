@@ -83,6 +83,10 @@ It independently:
      every later trial start (`T` entered from `A`) the whole tape and the head are the
      trial layout of `Cryptids/OddPerfect24.lean`; from prepared first trials of
      `N = 3, ..., 40` the machine halts in `V` exactly for the perfect numbers `6` and `28`.
+   - Firoozbakht (58 states): the first 10 steps reach `stageCfg 0`, and blank-tape
+     simulation verifies stages `k = 1, 2, 3` (`3^1 < 2^2`, `5^2 < 3^3`, `7^3 < 5^4`) with
+     all 115/115 defined transitions visited; planted comparison tests at `F_br(1)` halt at
+     `(50, 0)` iff `B ≤ A`.
 """
 
 from __future__ import annotations
@@ -707,6 +711,24 @@ ODD_PERFECT_24 = {
     ),
     "table_file_sha256": (
         "db44aeea24e1204ee0b7556e9f890d3aeaef470c319aa7ce6eba4dba5d8a78e5"
+    ),
+}
+
+
+# A new machine with no reference, checked like `odd_perfect_24`.
+FIROOZBAKHT_58 = {
+    "id": "firoozbakht_58",
+    "path": "artifacts/firoozbakht_58",
+    "lean_file": "Cryptids/Machines.lean",
+    "lean_def": "firoozbakht58",
+    "proof_path": "Cryptids/Firoozbakht58.lean",
+    "challenge_path": "Challenge.lean",
+    "states": 58,
+    "machine_sha256": (
+        "bbe314f64de075fe7e7025aa5fc2596f43d65a78daf084bc7d116eebd36bb78d"
+    ),
+    "table_file_sha256": (
+        "bbe314f64de075fe7e7025aa5fc2596f43d65a78daf084bc7d116eebd36bb78d"
     ),
 }
 
@@ -3693,6 +3715,144 @@ def verify_odd_perfect_24(machine: Machine, steps: int) -> dict[str, object]:
   }
 
 
+def verify_firoozbakht_58(machine: Machine, steps: int) -> dict[str, object]:
+  """Checks the blank-tape run and planted comparison tests of `Cryptids/Firoozbakht58.lean`."""
+  proof_text = (ROOT / str(FIROOZBAKHT_58["proof_path"])).read_text(
+      encoding="utf-8"
+  )
+  assert "theorem halts_firoozbakht58_iff" in proof_text
+  assert "theorem start_stage : nSteps firoozbakht58 10 init = some (stageCfg 0)" in proof_text
+  halting = [
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is None
+  ]
+  assert halting == [(50, 0)], f"firoozbakht_58 halting entries: {halting}"
+  defined = {
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is not None
+  }
+
+  def parse_blocks(ones: set[int]) -> tuple[list[int], list[int]]:
+    if not ones:
+      return [], []
+    xs = sorted(ones)
+    blks: list[tuple[int, int]] = []
+    start = prev = xs[0]
+    for x in xs[1:]:
+      if x == prev + 1:
+        prev = x
+      else:
+        blks.append((start, prev - start + 1))
+        start = prev = x
+    blks.append((start, prev - start + 1))
+    lens = [l for _, l in blks]
+    gaps = [blks[i + 1][0] - (blks[i][0] + blks[i][1]) for i in range(len(blks) - 1)]
+    return lens, gaps
+
+  # 1. Blank-tape simulation through k = 1, 2, 3 (708,299 steps).
+  sim_steps = max(steps, 710_000)
+  ones: set[int] = set()
+  used: set[tuple[int, int]] = set()
+  head, state = 0, 0
+  boot_verified = False
+  milestones: list[tuple[int, int, tuple[int, ...], tuple[int, ...]]] = []
+  total_steps = 0
+  for step in range(sim_steps):
+    sym = int(head in ones)
+    used.add((state, sym))
+    if step == 10:
+      lens, gaps = parse_blocks(ones)
+      assert state == 17 and sym == 0 and lens == [2, 2] and gaps == [2], (
+          f"firoozbakht_58 boot mismatch at step 10: q={state}({sym}) {lens} {gaps}"
+      )
+      boot_verified = True
+    if state == 42 or (state == 15 and sym == 0) or (state == 54 and sym == 0):
+      lens, gaps = parse_blocks(ones)
+      milestones.append((state, sym, tuple(lens), tuple(gaps)))
+      if state == 54 and sym == 0 and lens[0] >= 5:
+        total_steps = step
+        break
+    tr = machine.table[state][sym]
+    assert tr is not None, f"firoozbakht_58 halted at step {step} in ({state}, {sym})"
+    if tr.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += tr.direction
+    state = tr.next_state
+  else:
+    total_steps = sim_steps
+
+  expected_milestones = [
+      (42, 0, (3, 2, 1, 4), (2, 1, 1)),
+      (15, 0, (3, 3, 4, 1), (2, 1, 1)),
+      (42, 1, (3, 3, 4, 3), (2, 1, 1)),
+      (54, 0, (3, 3), (2,)),
+      (42, 0, (4, 3, 1, 27), (2, 1, 1)),
+      (15, 0, (4, 5, 27, 1), (2, 1, 1)),
+      (42, 1, (4, 5, 27, 25), (2, 1, 1)),
+      (54, 0, (4, 5), (2,)),
+      (42, 0, (5, 5, 1, 625), (2, 1, 1)),
+      (15, 0, (5, 7, 625, 1), (2, 1, 1)),
+      (42, 1, (5, 7, 625, 343), (2, 1, 1)),
+      (54, 0, (5, 7), (2,)),
+  ]
+  assert boot_verified, "firoozbakht_58 never verified 10-step boot"
+  assert milestones == expected_milestones, (
+      f"firoozbakht_58 milestones mismatch: {milestones}"
+  )
+  assert used == defined, (
+      f"firoozbakht_58 blank-tape missed transitions: {sorted(defined - used)}"
+  )
+
+  # 2. Planted comparison tests at F_br(1): 2 <= B <= 10, 1 <= A <= 10.
+  planted_halts = 0
+  planted_advances = 0
+  for b_val in range(2, 11):
+    for a_val in range(1, 11):
+      p_ones = set(range(3)) | set(range(5, 8))
+      p_ones |= set(range(9, 9 + b_val))
+      p_ones |= set(range(9 + b_val + 1, 9 + b_val + 1 + a_val))
+      p_head, p_state = 10, 42
+      expect_halt = b_val <= a_val
+      for _ in range(100_000):
+        sym = int(p_head in p_ones)
+        if p_state == 54 and sym == 0:
+          assert not expect_halt, f"firoozbakht_58 planted ({b_val}, {a_val}) missed halt"
+          lens, gaps = parse_blocks(p_ones)
+          assert lens == [3, 3] and gaps == [2]
+          planted_advances += 1
+          break
+        tr = machine.table[p_state][sym]
+        if tr is None:
+          assert expect_halt and (p_state, sym) == (50, 0), (
+              f"firoozbakht_58 planted ({b_val}, {a_val}) unexpected halt ({p_state}, {sym})"
+          )
+          planted_halts += 1
+          break
+        if tr.write:
+          p_ones.add(p_head)
+        else:
+          p_ones.discard(p_head)
+        p_head += tr.direction
+        p_state = tr.next_state
+      else:
+        raise AssertionError(f"firoozbakht_58 planted ({b_val}, {a_val}) timed out")
+
+  return {
+      "steps_simulated": total_steps,
+      "stages_verified": 3,
+      "planted_halts": planted_halts,
+      "planted_advances": planted_advances,
+      "transitions_used_blank": len(used),
+      "transitions_defined": len(defined),
+  }
+
+
 def verify_goldbach_19(
     machine: Machine, steps: int
 ) -> dict[str, object]:
@@ -4766,6 +4926,45 @@ def run_verification(
         f" ({odd_perfect_sim['steps_simulated']:,} steps, up to N ="
         f" {odd_perfect_sim['last_number']}); planted N = 3..40 halt in V exactly for"
         f" {odd_perfect_sim['planted_halts']}"
+    )
+
+  # Firoozbakht: table, SHA-256, Lean definitions, and simulation.
+  fspec = FIROOZBAKHT_58
+  fb_text = (ROOT / str(fspec["path"]) / "machine.txt").read_text(encoding="utf-8")
+  assert sha256_bytes(fb_text.encode("utf-8")) == fspec["table_file_sha256"], (
+      "firoozbakht_58 table file SHA-256 mismatch"
+  )
+  fm = parse_canonical_machine(fb_text)
+  assert fm.states == fspec["states"], f"firoozbakht_58 state count mismatch: {fm.states}"
+  assert fm.sha256 == fspec["machine_sha256"], (
+      f"firoozbakht_58 machine SHA-256 mismatch: {fm.sha256}"
+  )
+  for lean_path in (fspec["lean_file"], fspec["challenge_path"]):
+    assert (
+        parse_lean_machine_def(
+            (ROOT / str(lean_path)).read_text(encoding="utf-8"),
+            str(fspec["lean_def"]),
+            expected_table_path=f"{fspec['path']}/machine.txt",
+        ).table
+        == fm.table
+    ), f"{lean_path} firoozbakht_58 table mismatch"
+  assert "theorem halts_firoozbakht58_iff" in (
+      ROOT / "Challenge.lean"
+  ).read_text(encoding="utf-8")
+  firoozbakht_sim = verify_firoozbakht_58(fm, steps)
+  report["candidates"]["firoozbakht_58"] = {
+      "states": fm.states,
+      "machine_sha256": fm.sha256,
+  }
+  report["simulations"]["firoozbakht_58"] = firoozbakht_sim
+  if verbose:
+    print(
+        f"[PASS] Firoozbakht 58 ({fm.states} states, SHA-256 {fm.sha256[:16]}...):"
+        f" 10-step boot + {firoozbakht_sim['stages_verified']} stages verified on blank tape"
+        f" ({firoozbakht_sim['steps_simulated']:,} steps,"
+        f" {firoozbakht_sim['transitions_used_blank']}/{firoozbakht_sim['transitions_defined']}"
+        f" active edges); planted grid: {firoozbakht_sim['planted_halts']} halts at (50, 0),"
+        f" {firoozbakht_sim['planted_advances']} advances"
     )
 
   # 5. Concrete blank-tape lockstep simulations
