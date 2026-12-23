@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.SetTheory.ZFC.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Algebra.BigOperators.Intervals
 public import Cryptids.Machines
 
 /-!
@@ -54,6 +55,10 @@ constructions and halting proofs:
 10. **Odd Perfect Number Conjecture** (`OddPerfectConjecture`):
     Every perfect number is even (`odd_perfect_24`); `divisorSumBelow` is a choice-free sum of
     divisors for the constructive form.
+11. **Giuga's Conjecture** (`GiugaConjecture`):
+    Every integer `n > 1` dividing `1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1)` is prime (`giuga_54`);
+    `giugaPrime` / `IsGiugaWitness` give the choice-free Giuga (1950) prime-divisor criterion for
+    the constructive form.
 -/
 
 @[expose] public section
@@ -819,5 +824,26 @@ def divisorSumBelow (n : ℕ) : ℕ → ℕ
 whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
+
+/-! ## 14. Giuga's Conjecture -/
+
+/-- Choice-free primality predicate: `p ≥ 2` and no integer `2 ≤ d < p` divides `p`. -/
+def giugaPrime (p : ℕ) : Prop :=
+  2 ≤ p ∧ ∀ d : ℕ, 2 ≤ d → d < p → ¬ d ∣ p
+
+/-- Constructive witness for a counterexample to Giuga's conjecture via Giuga's 1950 prime-divisor
+criterion: `n ≥ 2` is composite and every prime divisor `d ∣ n` satisfies `d ∣ (n - d) / d` and
+`(d - 1) ∣ (n - d) / d`. -/
+def IsGiugaWitness (n : ℕ) : Prop :=
+  2 ≤ n ∧ ¬ giugaPrime n ∧
+    ∀ d : ℕ, 2 ≤ d → d < n → d ∣ n → giugaPrime d →
+      d ∣ (n - d) / d ∧ (d - 1) ∣ (n - d) / d
+
+/-- **Giuga's Conjecture (1950)**: every integer `n > 1` dividing
+`1 + ∑_{k=1}^{n-1} k^(n-1)` is prime. -/
+def GiugaConjecture : Prop :=
+  ∀ n : ℕ, 1 < n →
+    n ∣ (1 + ∑ k ∈ @Finset.Ioo ℕ Nat.instPreorder Nat.instLocallyFiniteOrder 0 n, k ^ (n - 1)) →
+      n.Prime
 
 end ConjectureMachines

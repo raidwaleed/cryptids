@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Cryptids.Semantics.Giuga54",
+  "theorem_names": [
+    "ConjectureMachines.Giuga54.halts_giuga54_iff",
+    "ConjectureMachines.Giuga54.halts_giuga54_iff_exists_counterexample",
+    "ConjectureMachines.Giuga54.halts_giuga54_iff_not_giuga"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

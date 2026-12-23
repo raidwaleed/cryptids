@@ -1184,3 +1184,42 @@ with `divisorSumBelow n m` the sum of the divisors `d < m` of `n`, defined by re
    (`Nat.Perfect N ↔ sig N N = N` for `N > 0`) gives `halts_oddPerfect24_iff_exists_odd_perfect`,
    and `halts_oddPerfect24_iff_not_oddPerfect` uses Markov's Principle via `by_contra` (as in
    Section 9).
+
+---
+
+## 19. 54-State Giuga's Conjecture Machine ([`Giuga54.lean`](./Giuga54.lean))
+
+In [`Cryptids/Giuga54.lean`](../Giuga54.lean) and [`Cryptids/Semantics/Giuga54.lean`](./Giuga54.lean),
+we formalize a 54-state, 2-symbol blank-tape Turing machine (`giuga_54`) for **Giuga's conjecture (1950)**:
+
+```lean
+theorem halts_giuga54_iff :
+    ConjectureMachines.Halts giuga54 ↔ ∃ n : ℕ, IsGiugaWitness n
+
+theorem halts_giuga54_iff_exists_counterexample :
+    ConjectureMachines.Halts giuga54 ↔
+      ∃ n : ℕ, 1 < n ∧ ¬ n.Prime ∧ n ∣ (1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1))
+
+theorem halts_giuga54_iff_not_giuga :
+    ConjectureMachines.Halts giuga54 ↔ ¬ GiugaConjecture
+```
+
+1. **Machine (`Giuga54.lean`)**: Starting from state `0` on the blank tape, `boot_20` reaches the
+   first trial checkpoint `(N = 2, d = 2)` in 20 steps (`0^∞ 1^a 0 0 0 1^(d - 1) 0^∞` with
+   `a + d = N`). For `a ≥ 1`, `div_loop` walks `1^a` against `0 1^(d - 1)` building
+   `Q = ⌊a / d⌋`; if `d ∤ a`, `div_end_not_dvd'` erases `Q` and increments `d`. If `d ∣ a`
+   (with `Q = N / d - 1 ≥ 1`) or `a = 0` (`d = N`, `Q = 0`), the embedded 14-state single-zero-safe
+   `goldbach_19` primality kernel (`kernel_prime`, `kernel_composite`) tests `d`: composite proper
+   divisors skip via `comp_skip`; prime proper divisors enter two-pass `mod_Q` (`prime_divisor_test`),
+   checking `d ∣ Q` and `(d - 1) ∣ Q` (uniformly for all `d ≥ 2`), resetting to `(N + 1, 2)` on
+   either failure or incrementing `d` on both passes; at `a = 0`, primes reset to `(N + 1, 2)`
+   (`prime_endpoint`) while composites halt uniquely at `(29, 0)` (`comp_endpoint_halt`). Together
+   with constructive decidability of `IsGiugaWitness`, this yields `halts_iff_exists_witness` using
+   only `propext` and `Quot.sound` (zero `Classical.choice`).
+2. **Giuga's 1950 Criterion & Semantics (`Giuga54.lean`, `Semantics/Giuga54.lean`)**:
+   `giuga_1950_iff` formalizes Giuga's 1950 equivalence using `FiniteField.sum_pow_units` over
+   `ZMod p` and `Nat.prod_primeFactors_of_squarefree`, bridging `IsGiugaWitness n` to
+   `1 < n ∧ ¬ n.Prime ∧ n ∣ (1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1))`
+   (`halts_giuga54_iff_exists_counterexample`) and concluding `halts_giuga54_iff_not_giuga` via
+   Markov's Principle.
+

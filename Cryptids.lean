@@ -72,22 +72,26 @@ public import Cryptids.CatalanMersenne16
 public import Cryptids.Semantics.CatalanMersenne16
 public import Cryptids.OddPerfect24
 public import Cryptids.Semantics.OddPerfect24
+public import Cryptids.Giuga54
+public import Cryptids.Semantics.Giuga54
 
 /-!
 # Certified State Reductions & Formalized Conjecture-Checking Turing Machines
 
 This library formalizes record smaller 2-symbol Turing machines for **Goldbach's Conjecture**
-(`25 → 21 → 19` states), **ZF Set Theory Consistency** (`393 → 380 → 173 → 157` states), the **Riemann
-Hypothesis** (`120 → 104 → 95 → 80` states), **Erdős's ternary conjecture** (`15 → 14` states),
+(`25 → 21 → 19` states), **ZF Set Theory Consistency** (`393 → 380 → 173 → 157` states),
+the **Riemann Hypothesis** (`120 → 104 → 95 → 80` states), **Erdős's ternary conjecture**
+(`15 → 14` states),
 **Brocard's problem** (`27 → 26 → 23 → 22` states, with machines `brocard_27`, `brocard_26`,
 `brocard_23`, and `brocard_22`),
 and **Tao's Weak Collatz Conjecture** (`124 → 75 → 41 → 27 → 17 → 16 → 15` states), 21- and
 20-state machines for **Legendre's conjecture** (`legendre_21`, `legendre_20`), 19- and 18-state
 machines for **Kurepa's left factorial conjecture** (`kurepa_19`, `kurepa_18`), 22- and 21-state
 machines for **Oppermann's conjecture** (`oppermann_22`, `oppermann_21`), 25- and 24-state
-machines for **Lemoine's conjecture** (`lemoine_25`, `lemoine_24`), an 18-state machine for the
-**Catalan–Mersenne conjecture** (`catalan_mersenne_18`), Pascal Ochem's 24-state machine for
-the **odd perfect number conjecture** (`odd_perfect_24`), as well as complete Lean 4
+machines for **Lemoine's conjecture** (`lemoine_25`, `lemoine_24`), 18- and 16-state machines for
+the **Catalan–Mersenne conjecture** (`catalan_mersenne_18`, `catalan_mersenne_16`), Pascal Ochem's
+24-state machine for the **odd perfect number conjecture** (`odd_perfect_24`), a 54-state machine
+for **Giuga's conjecture** (`giuga_54`), as well as complete Lean 4
 formalizations of all publicly known baseline machines
 (`goldbach_25`, `zf_432`, `zf_393`, `riemann_744`, `riemann_120`, `erdos_ternary_15`),
 linking every machine's blank-tape halting problem to Mathlib's statements:
@@ -258,6 +262,12 @@ linking every machine's blank-tape halting problem to Mathlib's statements:
   (`Classical.choice`) of
   `ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_exists_odd_perfect` (with Mathlib's
   `Nat.Perfect`) and `ConjectureMachines.OddPerfect24.halts_oddPerfect24_iff_not_oddPerfect`.
+- `Cryptids.Giuga54`, `Cryptids.Semantics.Giuga54` — A 54-state machine for Giuga's conjecture
+  (`giuga54`), with constructive proof of `Halts giuga54 ↔ ∃ n, IsGiugaWitness n`
+  (`ConjectureMachines.Giuga54.halts_giuga54_iff`, zero `Classical.choice`), a formal proof of
+  Giuga's 1950 prime-divisor criterion (`giuga_1950_iff`), and classical proofs of
+  `ConjectureMachines.Giuga54.halts_giuga54_iff_exists_counterexample` and
+  `ConjectureMachines.Giuga54.halts_giuga54_iff_not_giuga`.
 - `Cryptids.Semantics.Goldbach`, `Cryptids.Semantics.Zf`, `Cryptids.Semantics.Riemann` —
   End-to-end proofs linking halting from the blank tape to the corresponding mathematical
   conjectures across all baseline machines (`goldbach25`, `zf432`, `riemann744`).

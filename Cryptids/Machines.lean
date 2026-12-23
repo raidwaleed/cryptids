@@ -442,6 +442,11 @@ def oddPerfect24Rows : List (List (Option (Fin 2 × Dir × Fin 24))) :=
   load_machine_rows% "artifacts/odd_perfect_24/machine.txt"
 /-- 24-state odd perfect number machine. -/
 def oddPerfect24 : Machine 24 2 := Machine.ofRows oddPerfect24Rows
+/-- Rows of `giuga54`. -/
+def giuga54Rows : List (List (Option (Fin 2 × Dir × Fin 54))) :=
+  load_machine_rows% "artifacts/giuga_54/machine.txt"
+/-- 54-state Giuga's conjecture machine. -/
+def giuga54 : Machine 54 2 := Machine.ofRows giuga54Rows
 end Machines
 
 attribute [-simp] Nat.add_eq_right Order.add_one_le_iff Order.lt_add_one_iff

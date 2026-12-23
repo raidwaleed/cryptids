@@ -83,6 +83,11 @@ It independently:
      every later trial start (`T` entered from `A`) the whole tape and the head are the
      trial layout of `Cryptids/OddPerfect24.lean`; from prepared first trials of
      `N = 3, ..., 40` the machine halts in `V` exactly for the perfect numbers `6` and `28`.
+   - Giuga (54 states): the first 20 steps reach the first trial `(N = 2, d = 2)`, and at
+     every later trial start (state `0` entered from state `35`) the tape and head match
+     `trialCfg (N - d) d` of `Cryptids/Giuga54.lean`; planted tests check composite skips,
+     weak Giuga `N = 30`, prime resets, and composite halts at `(29, 0)`, covering all
+     107/107 defined transitions.
 """
 
 from __future__ import annotations
@@ -707,6 +712,24 @@ ODD_PERFECT_24 = {
     ),
     "table_file_sha256": (
         "db44aeea24e1204ee0b7556e9f890d3aeaef470c319aa7ce6eba4dba5d8a78e5"
+    ),
+}
+
+
+# A new machine with no reference, checked like `odd_perfect_24`.
+GIUGA_54 = {
+    "id": "giuga_54",
+    "path": "artifacts/giuga_54",
+    "lean_file": "Cryptids/Machines.lean",
+    "lean_def": "giuga54",
+    "proof_path": "Cryptids/Giuga54.lean",
+    "challenge_path": "Challenge.lean",
+    "states": 54,
+    "machine_sha256": (
+        "486a20d68b4b227008866026297691b388eac407c644b8d986e547b2a27fd902"
+    ),
+    "table_file_sha256": (
+        "486a20d68b4b227008866026297691b388eac407c644b8d986e547b2a27fd902"
     ),
 }
 
@@ -3693,6 +3716,174 @@ def verify_odd_perfect_24(machine: Machine, steps: int) -> dict[str, object]:
   }
 
 
+def verify_giuga_54(machine: Machine, steps: int) -> dict[str, object]:
+  """Checks the blank-tape run and planted Giuga tests of `Cryptids/Giuga54.lean`."""
+  proof_text = (ROOT / str(GIUGA_54["proof_path"])).read_text(encoding="utf-8")
+  assert "theorem halts_iff_exists_witness" in proof_text
+  assert "theorem giuga_1950_iff" in proof_text
+  assert "private theorem boot_20 : nSteps giuga54 20 init = some (trialCfg 0 2)" in proof_text
+  halting = [
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is None
+  ]
+  assert halting == [(29, 0)], f"giuga_54 halting entries: {halting}"
+  defined = {
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is not None
+  }
+  assert len(defined) == 107
+
+  def is_prime(n: int) -> bool:
+    if n < 2:
+      return False
+    d = 2
+    while d * d <= n:
+      if n % d == 0:
+        return False
+      d += 1
+    return True
+
+  def next_trial(n: int, d: int) -> tuple[int, int]:
+    if d == n:
+      assert is_prime(n), f"giuga_54 expected prime at endpoint N={n}"
+      return (n + 1, 2)
+    if n % d == 0 and is_prime(d):
+      q = (n - d) // d
+      if q % d != 0 or q % (d - 1) != 0:
+        return (n + 1, 2)
+    return (n, d + 1)
+
+  def parse_trial(ones: set[int], head: int) -> tuple[int, int]:
+    assert (head + 1) not in ones and (head + 2) not in ones and (head + 3) not in ones
+    p = head + 4
+    dm1 = 0
+    while p in ones:
+      dm1 += 1
+      p += 1
+    d = dm1 + 1
+    assert d >= 2
+    assert all(k < p for k in ones)
+    q = head
+    a = 0
+    while q in ones:
+      a += 1
+      q -= 1
+    assert all(k > q for k in ones)
+    return (a + d, d)
+
+  def make_trial(a: int, d: int) -> tuple[set[int], int]:
+    ones = set(range(-a, 0)) | set(range(3, d + 2))
+    return ones, -1
+
+  # 1. Blank-tape simulation: verify 20-step boot and every trial checkpoint.
+  ones: set[int] = set()
+  used: set[tuple[int, int]] = set()
+  head, state = 0, 0
+  exp_n, exp_d = 2, 2
+  boot_verified = False
+  trials_verified = 0
+  last_n = 0
+  for step in range(1, steps + 1):
+    sym = int(head in ones)
+    tr = machine.table[state][sym]
+    assert tr is not None, f"giuga_54 halted at step {step} in ({state}, {sym})"
+    used.add((state, sym))
+    if tr.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += tr.direction
+    prev_state = state
+    state = tr.next_state
+    if state == 0 and prev_state == 35:
+      got_n, got_d = parse_trial(ones, head)
+      if not boot_verified:
+        assert step == 20 and (got_n, got_d) == (2, 2), (
+            f"giuga_54 boot mismatch at step {step}: {(got_n, got_d)}"
+        )
+        boot_verified = True
+      assert (got_n, got_d) == (exp_n, exp_d), (
+          f"giuga_54 mismatch at step {step}: got {(got_n, got_d)}, expected {(exp_n, exp_d)}"
+      )
+      trials_verified += 1
+      last_n = got_n
+      exp_n, exp_d = next_trial(exp_n, exp_d)
+  assert boot_verified, "giuga_54 never completed boot"
+  if steps >= 200_000:
+    assert last_n >= 35, f"giuga_54 only reached N={last_n} in {steps} steps"
+
+  # 2. Planted tests covering composite skips, weak Giuga N=30, prime endpoints, and halts.
+  planted_used: set[tuple[int, int]] = set()
+  planted_halts: list[tuple[int, int]] = []
+
+  for a, d in [(0, 4), (0, 6), (0, 9), (0, 30), (4, 4), (6, 6)]:
+    p_ones, p_head = make_trial(a, d)
+    p_state = 0
+    for _ in range(200_000):
+      sym = int(p_head in p_ones)
+      tr = machine.table[p_state][sym]
+      if tr is None:
+        assert (p_state, sym) == (29, 0)
+        planted_halts.append((a + d, d))
+        break
+      planted_used.add((p_state, sym))
+      if tr.write:
+        p_ones.add(p_head)
+      else:
+        p_ones.discard(p_head)
+      p_head += tr.direction
+      p_state = tr.next_state
+    else:
+      raise AssertionError(f"giuga_54 planted halt ({a}, {d}) timed out")
+
+  for a, d, exp in [
+      (8, 4, (12, 5)),      # composite proper divisor skip (covers (17,0),(28,0),(28,1),(29,1))
+      (28, 2, (31, 2)),     # weak Giuga N=30 rejected to (31, 2)
+      (0, 5, (6, 2)),       # prime endpoint N=5 -> (6, 2)
+      (18, 3, (21, 4)),     # odd prime passes both P1 and P2
+      (9, 3, (13, 2)),      # P1 passes, P2 fails -> reset to (13, 2)
+  ]:
+    p_ones, p_head = make_trial(a, d)
+    p_state = 0
+    for _ in range(200_000):
+      sym = int(p_head in p_ones)
+      tr = machine.table[p_state][sym]
+      assert tr is not None, f"giuga_54 planted ({a}, {d}) halted unexpectedly"
+      planted_used.add((p_state, sym))
+      if tr.write:
+        p_ones.add(p_head)
+      else:
+        p_ones.discard(p_head)
+      p_head += tr.direction
+      prev = p_state
+      p_state = tr.next_state
+      if p_state == 0 and prev == 35:
+        got = parse_trial(p_ones, p_head)
+        if got == exp:
+          break
+    else:
+      raise AssertionError(f"giuga_54 planted ({a}, {d}) did not reach {exp}")
+
+  all_used = used | planted_used
+  assert all_used == defined, (
+      f"giuga_54 missed transitions: {sorted(defined - all_used)}"
+  )
+
+  return {
+      "steps_simulated": steps,
+      "trials_verified": trials_verified,
+      "last_number": last_n,
+      "planted_halts": planted_halts,
+      "transitions_used_blank": len(used),
+      "transitions_used_all": len(all_used),
+      "transitions_defined": len(defined),
+  }
+
+
 def verify_goldbach_19(
     machine: Machine, steps: int
 ) -> dict[str, object]:
@@ -4766,6 +4957,46 @@ def run_verification(
         f" ({odd_perfect_sim['steps_simulated']:,} steps, up to N ="
         f" {odd_perfect_sim['last_number']}); planted N = 3..40 halt in V exactly for"
         f" {odd_perfect_sim['planted_halts']}"
+    )
+
+  # Giuga's conjecture: table, SHA-256, Lean definitions, and simulation.
+  gspec = GIUGA_54
+  gt_text = (ROOT / str(gspec["path"]) / "machine.txt").read_text(encoding="utf-8")
+  assert sha256_bytes(gt_text.encode("utf-8")) == gspec["table_file_sha256"], (
+      "giuga_54 table file SHA-256 mismatch"
+  )
+  gm = parse_canonical_machine(gt_text)
+  assert gm.states == gspec["states"], (
+      f"giuga_54 state count mismatch: {gm.states}"
+  )
+  assert gm.sha256 == gspec["machine_sha256"], (
+      f"giuga_54 machine SHA-256 mismatch: {gm.sha256}"
+  )
+  for lean_path in (gspec["lean_file"], gspec["challenge_path"]):
+    assert (
+        parse_lean_machine_def(
+            (ROOT / str(lean_path)).read_text(encoding="utf-8"),
+            str(gspec["lean_def"]),
+            expected_table_path=f"{gspec['path']}/machine.txt",
+        ).table
+        == gm.table
+    ), f"{lean_path} giuga_54 table mismatch"
+  assert "theorem halts_giuga54_iff" in (
+      ROOT / "Challenge.lean"
+  ).read_text(encoding="utf-8")
+  giuga_sim = verify_giuga_54(gm, steps)
+  report["candidates"]["giuga_54"] = {
+      "states": gm.states,
+      "machine_sha256": gm.sha256,
+  }
+  report["simulations"]["giuga_54"] = giuga_sim
+  if verbose:
+    print(
+        f"[PASS] Giuga 54 ({gm.states} states, SHA-256 {gm.sha256[:16]}...):"
+        f" 20-step boot + {giuga_sim['trials_verified']} trial starts verified on the blank tape"
+        f" ({giuga_sim['steps_simulated']:,} steps, up to N = {giuga_sim['last_number']},"
+        f" {giuga_sim['transitions_used_all']}/{giuga_sim['transitions_defined']} active edges);"
+        f" planted halts at (29, 0): {giuga_sim['planted_halts']}"
     )
 
   # 5. Concrete blank-tape lockstep simulations

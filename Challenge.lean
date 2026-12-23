@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.SetTheory.ZFC.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Algebra.BigOperators.Intervals
 meta import Lean.Elab.Term
 
 /-!
@@ -57,8 +58,9 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   `Oppermann21.halts_oppermann21_iff_exists_gap`, the `lemoine_25` and `lemoine_24` equivalences
   `Lemoine25.halts_lemoine25_iff_exists_counterexample` and
   `Lemoine24.Semantics.halts_candidate_iff_exists_counterexample`, the `catalan_mersenne_18`
-  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, and the
-  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`
+  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, the
+  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`, and the
+  `giuga_54` equivalence `Giuga54.halts_giuga54_iff`
   are verified **without `Classical.choice`**. Because `Zf/Soundness.lean` proves
   `not_zfInconsistent` via `ZFSet.{0}` (`Classical.choice`)—and `CIC + EM` proves `Con(ZF)` without
   choice (`digama0/ConZF`)—disallowing `Classical.choice` blocks classical `Con(ZF)` shortcuts for
@@ -66,7 +68,7 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   metatheory that cannot prove `Con(PA)` or `Con(ZF)` (see `Cryptids/Semantics/README.md`).
 - **Full gate (`comparator/all.json`; `permitted_axioms = ["propext", "Quot.sound",
   "Classical.choice"]`):**
-  Audits all 123 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
+  Audits all 126 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
   the `zf_157` state reduction (`Zf157.candidate_equivalent`, proved through first-order `PA`),
   negated-`Π₁⁰` Goldbach (`¬ GoldbachConjecture`, which uses Markov's Principle), analytic
   `RiemannHypothesis` equivalences, the `erdos_ternary_15` and `erdos_ternary_14` equivalences
@@ -79,9 +81,11 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   equivalences with `¬ KurepaConjecture`, the `oppermann_22` and `oppermann_21` equivalences with
   `¬ OppermannConjecture`, the `lemoine_25` and `lemoine_24` equivalences with
   `¬ LemoineConjecture`, the
-  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, and the `odd_perfect_24`
+  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, the `odd_perfect_24`
   equivalences with `∃ n, Odd n ∧ Nat.Perfect n` (`Nat.Perfect` uses `Classical.choice`) and with
-  `¬ OddPerfectConjecture` (Markov's Principle).
+  `¬ OddPerfectConjecture` (Markov's Principle), and the `giuga_54` equivalences with
+  `∃ n, 1 < n ∧ ¬ n.Prime ∧ n ∣ (1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1))` and with
+  `¬ GiugaConjecture`.
 -/
 
 meta section
@@ -498,6 +502,11 @@ def oddPerfect24Rows : List (List (Option (Fin 2 × Dir × Fin 24))) :=
   load_machine_rows% "artifacts/odd_perfect_24/machine.txt"
 /-- 24-state odd perfect number machine. -/
 def oddPerfect24 : Machine 24 2 := Machine.ofRows oddPerfect24Rows
+/-- Rows of `giuga54`. -/
+def giuga54Rows : List (List (Option (Fin 2 × Dir × Fin 54))) :=
+  load_machine_rows% "artifacts/giuga_54/machine.txt"
+/-- 54-state Giuga's conjecture machine. -/
+def giuga54 : Machine 54 2 := Machine.ofRows giuga54Rows
 end Machines
 
 /-- **Goldbach's Conjecture**: every even integer greater than 2 is the sum of two primes. -/
@@ -1046,6 +1055,23 @@ whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
 
+/-- Choice-free primality predicate: `p ≥ 2` and no integer `2 ≤ d < p` divides `p`. -/
+def giugaPrime (p : ℕ) : Prop :=
+  2 ≤ p ∧ ∀ d : ℕ, 2 ≤ d → d < p → ¬ d ∣ p
+
+/-- Constructive witness for a counterexample to Giuga's conjecture via Giuga's 1950 prime-divisor
+criterion: `n ≥ 2` is composite and every prime divisor `d ∣ n` satisfies `d ∣ (n - d) / d` and
+`(d - 1) ∣ (n - d) / d`. -/
+def IsGiugaWitness (n : ℕ) : Prop :=
+  2 ≤ n ∧ ¬ giugaPrime n ∧
+    ∀ d : ℕ, 2 ≤ d → d < n → d ∣ n → giugaPrime d →
+      d ∣ (n - d) / d ∧ (d - 1) ∣ (n - d) / d
+
+/-- **Giuga's Conjecture (1950)**: every integer `n > 1` dividing
+`1 + ∑_{k=1}^{n-1} k^(n-1)` is prime. -/
+def GiugaConjecture : Prop :=
+  ∀ n : ℕ, 1 < n → n ∣ (1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1)) → n.Prime
+
 /-- **Shortcut Collatz / Terras map** (Terras 1976): `n / 2` for even `n` and `(3 * n + 1) / 2`
 for odd `n`. -/
 def terras (n : ℕ) : ℕ :=
@@ -1565,5 +1591,17 @@ theorem halts_oddPerfect24_iff_exists_odd_perfect :
 theorem halts_oddPerfect24_iff_not_oddPerfect :
     ConjectureMachines.Halts oddPerfect24 ↔ ¬ OddPerfectConjecture := by sorry
 end OddPerfect24
+
+namespace Giuga54
+/-- 54-state Giuga's conjecture machine (`giuga_54`). -/
+abbrev giuga54 : Machine 54 2 := Machines.giuga54
+theorem halts_giuga54_iff :
+    ConjectureMachines.Halts giuga54 ↔ ∃ n : ℕ, IsGiugaWitness n := by sorry
+theorem halts_giuga54_iff_exists_counterexample :
+    ConjectureMachines.Halts giuga54 ↔
+      ∃ n : ℕ, 1 < n ∧ ¬ n.Prime ∧ n ∣ (1 + ∑ k ∈ Finset.Ioo 0 n, k ^ (n - 1)) := by sorry
+theorem halts_giuga54_iff_not_giuga :
+    ConjectureMachines.Halts giuga54 ↔ ¬ GiugaConjecture := by sorry
+end Giuga54
 
 end ConjectureMachines
