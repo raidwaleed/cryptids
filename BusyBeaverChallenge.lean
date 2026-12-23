@@ -19010,3 +19010,17 @@ theorem drain_mersenne_into_blank (m : ℕ) :
 theorem halting_dbl_cone (k : ℕ) (l : List ElemL) :
     CollatzHalts next (.fwd l [.dbl k, .b0 0, .b1 0, .b0 0]) := by sorry
 end BusyBeaver.M_1RB1LE_0RC0RB_1RD1RF_1LA0LE_0LD0LB_HHH0RD
+
+namespace BusyBeaver.M_1RB1LC_1RCHHH_0LD1RE_0LA1LD_0RC1RF_0LF0RB
+open Turing BusyBeaver
+
+/-- `1RB1LC_1RC---_0LD1RE_0LA1LD_0RC1RF_0LF0RB` as a `ConjectureMachines.Machine`. -/
+def machine : ConjectureMachines.Machine 6 2 :=
+  load_rle_machine% "1RB1LC_1RC---_0LD1RE_0LA1LD_0RC1RF_0LF0RB"
+
+/-- `1RB1LC_1RC---_0LD1RE_0LA1LD_0RC1RF_0LF0RB` as a `BusyBeaver.Machine`. -/
+abbrev target : Machine (Fin 2) (Fin 6) :=
+  machine.toBB
+
+theorem is_not_halt : IsNotHalt target := by sorry
+end BusyBeaver.M_1RB1LC_1RCHHH_0LD1RE_0LA1LD_0RC1RF_0LF0RB

@@ -1,0 +1,12 @@
+{
+  "challenge_module": "BusyBeaverChallenge",
+  "solution_module": "BusyBeaver.BB6.NonHalt.M_1RB1LC_1RCHHH_0LD1RE_0LA1LD_0RC1RF_0LF0RB",
+  "theorem_names": [
+    "BusyBeaver.M_1RB1LC_1RCHHH_0LD1RE_0LA1LD_0RC1RF_0LF0RB.is_not_halt"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
