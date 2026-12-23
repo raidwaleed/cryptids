@@ -57,8 +57,9 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   `Oppermann21.halts_oppermann21_iff_exists_gap`, the `lemoine_25` and `lemoine_24` equivalences
   `Lemoine25.halts_lemoine25_iff_exists_counterexample` and
   `Lemoine24.Semantics.halts_candidate_iff_exists_counterexample`, the `catalan_mersenne_18`
-  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, and the
-  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`
+  equivalence `CatalanMersenne18.halts_catalanMersenne18_iff_exists_composite`, the
+  `odd_perfect_24` equivalence `OddPerfect24.halts_oddPerfect24_iff_exists_divisorSum`, and the
+  `erdos_straus_88` equivalence `ErdosStraus88.halts_erdosStraus88_iff_exists_counterexample`
   are verified **without `Classical.choice`**. Because `Zf/Soundness.lean` proves
   `not_zfInconsistent` via `ZFSet.{0}` (`Classical.choice`)—and `CIC + EM` proves `Con(ZF)` without
   choice (`digama0/ConZF`)—disallowing `Classical.choice` blocks classical `Con(ZF)` shortcuts for
@@ -66,7 +67,7 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   metatheory that cannot prove `Con(PA)` or `Con(ZF)` (see `Cryptids/Semantics/README.md`).
 - **Full gate (`comparator/all.json`; `permitted_axioms = ["propext", "Quot.sound",
   "Classical.choice"]`):**
-  Audits all 123 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
+  Audits all 125 theorems, including classical `PA` and `ZFSet.{0}` soundness/non-halting,
   the `zf_157` state reduction (`Zf157.candidate_equivalent`, proved through first-order `PA`),
   negated-`Π₁⁰` Goldbach (`¬ GoldbachConjecture`, which uses Markov's Principle), analytic
   `RiemannHypothesis` equivalences, the `erdos_ternary_15` and `erdos_ternary_14` equivalences
@@ -79,9 +80,10 @@ Self-contained specification module audited against `Cryptids` by `leanprover/co
   equivalences with `¬ KurepaConjecture`, the `oppermann_22` and `oppermann_21` equivalences with
   `¬ OppermannConjecture`, the `lemoine_25` and `lemoine_24` equivalences with
   `¬ LemoineConjecture`, the
-  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, and the `odd_perfect_24`
+  `catalan_mersenne_18` equivalence with `¬ CatalanMersenneConjecture`, the `odd_perfect_24`
   equivalences with `∃ n, Odd n ∧ Nat.Perfect n` (`Nat.Perfect` uses `Classical.choice`) and with
-  `¬ OddPerfectConjecture` (Markov's Principle).
+  `¬ OddPerfectConjecture` (Markov's Principle), and the `erdos_straus_88` equivalence with
+  `¬ ErdosStrausConjecture` (Markov's Principle).
 -/
 
 meta section
@@ -498,6 +500,11 @@ def oddPerfect24Rows : List (List (Option (Fin 2 × Dir × Fin 24))) :=
   load_machine_rows% "artifacts/odd_perfect_24/machine.txt"
 /-- 24-state odd perfect number machine. -/
 def oddPerfect24 : Machine 24 2 := Machine.ofRows oddPerfect24Rows
+/-- Rows of `erdosStraus88`. -/
+def erdosStraus88Rows : List (List (Option (Fin 2 × Dir × Fin 88))) :=
+  load_machine_rows% "artifacts/erdos_straus_88/machine.txt"
+/-- 88-state Erdős–Straus conjecture machine. -/
+def erdosStraus88 : Machine 88 2 := Machine.ofRows erdosStraus88Rows
 end Machines
 
 /-- **Goldbach's Conjecture**: every even integer greater than 2 is the sum of two primes. -/
@@ -1046,6 +1053,16 @@ whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
 
+/-- `n` admits an Erdős–Straus decomposition `4 / n = 1 / x + 1 / y + 1 / z` in positive `ℕ`,
+cleared of denominators as `4 * x * y * z = n * (y * z + x * z + x * y)`. -/
+def HasErdosStraus (n : ℕ) : Prop :=
+  ∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ 4 * x * y * z = n * (y * z + x * z + x * y)
+
+/-- **Erdős–Straus Conjecture** (1948): every integer `n ≥ 2` admits positive integers `x, y, z`
+with `4 / n = 1 / x + 1 / y + 1 / z`. -/
+def ErdosStrausConjecture : Prop :=
+  ∀ n : ℕ, 2 ≤ n → HasErdosStraus n
+
 /-- **Shortcut Collatz / Terras map** (Terras 1976): `n / 2` for even `n` and `(3 * n + 1) / 2`
 for odd `n`. -/
 def terras (n : ℕ) : ℕ :=
@@ -1565,5 +1582,14 @@ theorem halts_oddPerfect24_iff_exists_odd_perfect :
 theorem halts_oddPerfect24_iff_not_oddPerfect :
     ConjectureMachines.Halts oddPerfect24 ↔ ¬ OddPerfectConjecture := by sorry
 end OddPerfect24
+
+namespace ErdosStraus88
+/-- 88-state Erdős–Straus conjecture machine (`erdos_straus_88`). -/
+abbrev erdosStraus88 : Machine 88 2 := Machines.erdosStraus88
+theorem halts_erdosStraus88_iff_exists_counterexample :
+    ConjectureMachines.Halts erdosStraus88 ↔ ∃ n : ℕ, 2 ≤ n ∧ ¬ HasErdosStraus n := by sorry
+theorem halts_erdosStraus88_iff_not_erdosStraus :
+    ConjectureMachines.Halts erdosStraus88 ↔ ¬ ErdosStrausConjecture := by sorry
+end ErdosStraus88
 
 end ConjectureMachines

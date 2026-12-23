@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Cryptids.Semantics.ErdosStraus88",
+  "theorem_names": [
+    "ConjectureMachines.ErdosStraus88.halts_erdosStraus88_iff_exists_counterexample",
+    "ConjectureMachines.ErdosStraus88.halts_erdosStraus88_iff_not_erdosStraus"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

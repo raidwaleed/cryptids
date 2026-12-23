@@ -83,6 +83,11 @@ It independently:
      every later trial start (`T` entered from `A`) the whole tape and the head are the
      trial layout of `Cryptids/OddPerfect24.lean`; from prepared first trials of
      `N = 3, ..., 40` the machine halts in `V` exactly for the perfect numbers `6` and `28`.
+   - Erdős–Straus (88 states): the first 25 steps reach `roundEntry 5` (`1^6 0 1` at state
+     `74`), and later round entries match `1^(n+1) 0 1` for `n = 5, 9, 13, ...`, visiting all
+     175/175 defined transitions on the blank tape; from planted `(n, a, b)` configurations the
+     machine halts at `(50, 0)` iff no 2-unit decomposition exists across the searched `x`
+     range and otherwise advances to `roundEntry (n + 4)`.
 """
 
 from __future__ import annotations
@@ -707,6 +712,24 @@ ODD_PERFECT_24 = {
     ),
     "table_file_sha256": (
         "db44aeea24e1204ee0b7556e9f890d3aeaef470c319aa7ce6eba4dba5d8a78e5"
+    ),
+}
+
+
+# A new machine with no reference, checked like `odd_perfect_24`.
+ERDOS_STRAUS_88 = {
+    "id": "erdos_straus_88",
+    "path": "artifacts/erdos_straus_88",
+    "lean_file": "Cryptids/Machines.lean",
+    "lean_def": "erdosStraus88",
+    "proof_path": "Cryptids/ErdosStraus88.lean",
+    "challenge_path": "Challenge.lean",
+    "states": 88,
+    "machine_sha256": (
+        "42de142d74b08a6cf23da32be446807469069995df1320c42ac32287bd03cff8"
+    ),
+    "table_file_sha256": (
+        "42de142d74b08a6cf23da32be446807469069995df1320c42ac32287bd03cff8"
     ),
 }
 
@@ -3693,6 +3716,126 @@ def verify_odd_perfect_24(machine: Machine, steps: int) -> dict[str, object]:
   }
 
 
+def verify_erdos_straus_88(machine: Machine, steps: int) -> dict[str, object]:
+  """Checks the blank-tape run and planted tests of `Cryptids/ErdosStraus88.lean`."""
+  proof_text = (ROOT / str(ERDOS_STRAUS_88["proof_path"])).read_text(
+      encoding="utf-8"
+  )
+  assert "theorem halts_iff_exists_counterexample" in proof_text
+  assert "theorem start_25 : nSteps M 25 init = some (roundEntry 5)" in proof_text
+  halting = [
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is None
+  ]
+  assert halting == [(50, 0)], f"erdos_straus_88 halting entries: {halting}"
+  defined = {
+      (q, sym)
+      for q, row in enumerate(machine.table)
+      for sym, tr in enumerate(row)
+      if tr is not None
+  }
+
+  def tape_bits(ones: set[int]) -> tuple[str, int]:
+    lo, hi = min(ones), max(ones)
+    return "".join("1" if i in ones else "0" for i in range(lo, hi + 1)), lo
+
+  # 1. Blank-tape simulation: verify 25-step boot, round entries, and 175/175 coverage.
+  sim_steps = max(steps, 600_000)
+  ones: set[int] = set()
+  used: set[tuple[int, int]] = set()
+  head, state = 0, 0
+  expected_n = 5
+  rounds_verified = 0
+  boot_verified = False
+  for step in range(1, sim_steps + 1):
+    sym = int(head in ones)
+    tr = machine.table[state][sym]
+    assert tr is not None, f"erdos_straus_88 halted at step {step} in ({state}, {sym})"
+    used.add((state, sym))
+    if tr.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += tr.direction
+    state = tr.next_state
+    if state == 74 and (head in ones):
+      bits, lo = tape_bits(ones)
+      expected_bits = "1" * (expected_n + 1) + "01"
+      assert bits == expected_bits and head == lo, (
+          f"erdos_straus_88 round n={expected_n} at step {step}: got {bits} @ {head - lo}"
+      )
+      if expected_n == 5:
+        assert step == 25, f"erdos_straus_88 boot took {step} steps, expected 25"
+        boot_verified = True
+      rounds_verified += 1
+      expected_n += 4
+  assert boot_verified, "erdos_straus_88 never completed boot"
+  assert rounds_verified >= 3, f"erdos_straus_88 only reached {rounds_verified} rounds"
+  assert used == defined, (
+      f"erdos_straus_88 blank-tape missed transitions: {sorted(defined - used)}"
+  )
+
+  # 2. Planted (n, a, b) tests covering halting counterexamples, multi-x fails, and exact hits.
+  planted_cases = [
+      (5, 3, 7, True),
+      (5, 3, 13, True),
+      (9, 3, 19, True),
+      (6, 7, 19, True),
+      (5, 7, 15, False),
+      (5, 7, 11, False),
+      (5, 3, 9, False),
+      (5, 3, 6, False),
+      (5, 7, 14, False),
+      (5, 3, 8, False),
+      (5, 3, 10, False),
+      (13, 7, 52, False),
+  ]
+  planted_halts = 0
+  planted_passes = 0
+  for n, a, b, expect_halt in planted_cases:
+    init_str = "1" * b + "00" + "1" * (n + 1) + "0" + "1" * (a + 1)
+    p_ones = {i for i, ch in enumerate(init_str) if ch == "1"}
+    p_head, p_state = len(init_str) - 2, 2
+    for _ in range(100_000):
+      sym = int(p_head in p_ones)
+      tr = machine.table[p_state][sym]
+      if tr is None:
+        assert expect_halt and (p_state, sym) == (50, 0), (
+            f"erdos_straus_88 planted ({n},{a},{b}) unexpected halt ({p_state}, {sym})"
+        )
+        planted_halts += 1
+        break
+      if tr.write:
+        p_ones.add(p_head)
+      else:
+        p_ones.discard(p_head)
+      p_head += tr.direction
+      p_state = tr.next_state
+      if p_state == 74 and (p_head in p_ones):
+        assert not expect_halt, f"erdos_straus_88 planted ({n},{a},{b}) missed halt"
+        bits, lo = tape_bits(p_ones)
+        expected_next = "1" * (n + 5) + "01"
+        assert bits == expected_next and p_head == lo, (
+            f"erdos_straus_88 planted ({n},{a},{b}) bad next round tape: {bits}"
+        )
+        planted_passes += 1
+        break
+    else:
+      raise AssertionError(f"erdos_straus_88 planted ({n},{a},{b}) timed out")
+
+  return {
+      "steps_simulated": sim_steps,
+      "rounds_verified": rounds_verified,
+      "last_n": expected_n - 4,
+      "planted_halts": planted_halts,
+      "planted_passes": planted_passes,
+      "transitions_used_blank": len(used),
+      "transitions_defined": len(defined),
+  }
+
+
 def verify_goldbach_19(
     machine: Machine, steps: int
 ) -> dict[str, object]:
@@ -4766,6 +4909,47 @@ def run_verification(
         f" ({odd_perfect_sim['steps_simulated']:,} steps, up to N ="
         f" {odd_perfect_sim['last_number']}); planted N = 3..40 halt in V exactly for"
         f" {odd_perfect_sim['planted_halts']}"
+    )
+
+  # Erdős–Straus conjecture: table, SHA-256, Lean definitions, and simulation.
+  espec = ERDOS_STRAUS_88
+  es_text = (ROOT / str(espec["path"]) / "machine.txt").read_text(encoding="utf-8")
+  assert sha256_bytes(es_text.encode("utf-8")) == espec["table_file_sha256"], (
+      "erdos_straus_88 table file SHA-256 mismatch"
+  )
+  esm = parse_canonical_machine(es_text)
+  assert esm.states == espec["states"], (
+      f"erdos_straus_88 state count mismatch: {esm.states}"
+  )
+  assert esm.sha256 == espec["machine_sha256"], (
+      f"erdos_straus_88 machine SHA-256 mismatch: {esm.sha256}"
+  )
+  for lean_path in (espec["lean_file"], espec["challenge_path"]):
+    assert (
+        parse_lean_machine_def(
+            (ROOT / str(lean_path)).read_text(encoding="utf-8"),
+            str(espec["lean_def"]),
+            expected_table_path=f"{espec['path']}/machine.txt",
+        ).table
+        == esm.table
+    ), f"{lean_path} erdos_straus_88 table mismatch"
+  assert "theorem halts_erdosStraus88_iff_exists_counterexample" in (
+      ROOT / "Challenge.lean"
+  ).read_text(encoding="utf-8")
+  erdos_straus_sim = verify_erdos_straus_88(esm, steps)
+  report["candidates"]["erdos_straus_88"] = {
+      "states": esm.states,
+      "machine_sha256": esm.sha256,
+  }
+  report["simulations"]["erdos_straus_88"] = erdos_straus_sim
+  if verbose:
+    print(
+        f"[PASS] Erdős–Straus 88 ({esm.states} states, SHA-256 {esm.sha256[:16]}...):"
+        f" 25-step boot + {erdos_straus_sim['rounds_verified']} rounds verified on blank tape"
+        f" ({erdos_straus_sim['steps_simulated']:,} steps, up to n = {erdos_straus_sim['last_n']},"
+        f" {erdos_straus_sim['transitions_used_blank']}/{erdos_straus_sim['transitions_defined']}"
+        f" active edges); planted: {erdos_straus_sim['planted_halts']} halts at (50, 0),"
+        f" {erdos_straus_sim['planted_passes']} passes"
     )
 
   # 5. Concrete blank-tape lockstep simulations

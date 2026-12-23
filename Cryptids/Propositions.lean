@@ -54,6 +54,9 @@ constructions and halting proofs:
 10. **Odd Perfect Number Conjecture** (`OddPerfectConjecture`):
     Every perfect number is even (`odd_perfect_24`); `divisorSumBelow` is a choice-free sum of
     divisors for the constructive form.
+11. **Erdős–Straus Conjecture** (`ErdosStrausConjecture`, `HasErdosStraus`):
+    Every integer `n ≥ 2` admits positive integers `x, y, z` with
+    `4 * x * y * z = n * (y * z + x * z + x * y)` (`erdos_straus_88`).
 -/
 
 @[expose] public section
@@ -819,5 +822,17 @@ def divisorSumBelow (n : ℕ) : ℕ → ℕ
 whose proper divisors add up to `n` (`Nat.Perfect`). -/
 def OddPerfectConjecture : Prop :=
   ∀ n : ℕ, Nat.Perfect n → Even n
+
+/-! ## 14. Erdős–Straus Conjecture -/
+
+/-- `n` admits an Erdős–Straus decomposition `4 / n = 1 / x + 1 / y + 1 / z` in positive `ℕ`,
+cleared of denominators as `4 * x * y * z = n * (y * z + x * z + x * y)`. -/
+def HasErdosStraus (n : ℕ) : Prop :=
+  ∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ 4 * x * y * z = n * (y * z + x * z + x * y)
+
+/-- **Erdős–Straus Conjecture** (1948): every integer `n ≥ 2` admits positive integers `x, y, z`
+with `4 / n = 1 / x + 1 / y + 1 / z`. -/
+def ErdosStrausConjecture : Prop :=
+  ∀ n : ℕ, 2 ≤ n → HasErdosStraus n
 
 end ConjectureMachines
