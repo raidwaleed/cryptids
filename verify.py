@@ -341,6 +341,42 @@ CANDIDATES = [
         ),
     },
     {
+        "id": "riemann_78",
+        "instance": "riemann_80",
+        "path": "artifacts/riemann_78",
+        "lean_file": "Cryptids/Machines.lean",
+        "lean_def": "riemann78",
+        "definition_path": "Cryptids/Riemann78Definition.lean",
+        "proof_path": "Cryptids/Riemann78.lean",
+        "challenge_path": "Challenge.lean",
+        "states": 78,
+        "baseline_states": 80,
+        "machine_sha256": (
+            "0568c6d0b05cbe5c10737b8fa7fa40f5cb66c0da2524b23fee62293ea5ef75cb"
+        ),
+        "table_file_sha256": (
+            "0568c6d0b05cbe5c10737b8fa7fa40f5cb66c0da2524b23fee62293ea5ef75cb"
+        ),
+    },
+    {
+        "id": "riemann_77",
+        "instance": "riemann_78",
+        "path": "artifacts/riemann_77",
+        "lean_file": "Cryptids/Machines.lean",
+        "lean_def": "riemann77",
+        "definition_path": "Cryptids/Riemann77Definition.lean",
+        "proof_path": "Cryptids/Riemann77.lean",
+        "challenge_path": "Challenge.lean",
+        "states": 77,
+        "baseline_states": 78,
+        "machine_sha256": (
+            "00b00ffed073abf186a67e7aeb6089c587ee0cbcb5df9f57b52a08709fc27e90"
+        ),
+        "table_file_sha256": (
+            "00b00ffed073abf186a67e7aeb6089c587ee0cbcb5df9f57b52a08709fc27e90"
+        ),
+    },
+    {
         "id": "erdos_ternary_14",
         "instance": "erdos_ternary_15",
         "path": "artifacts/erdos_ternary_14",
@@ -1380,6 +1416,136 @@ def verify_riemann_80_bootstrap(machine: Machine) -> dict[str, object]:
       "states_saved": 15,
       "boot_step_cand": 1769,
       "stage5_step_cand": 25047,
+      "boot_state": state,
+      "boot_head": head,
+      "halting_entries": halting_entries,
+  }
+
+
+def verify_riemann_78_bootstrap(machine: Machine) -> dict[str, object]:
+  """Check the exact blank-tape bootstrap and stage-7 boundary of `riemann_78`."""
+  assert machine.states == 78 and machine.symbols == 2
+  halting_entries = [
+      (q, a)
+      for q, row in enumerate(machine.table)
+      for a, transition in enumerate(row)
+      if transition is None
+  ]
+  assert halting_entries == [(68, 0)]
+
+  state = head = 0
+  ones: set[int] = set()
+  for t in range(1, 43955):
+    symbol = int(head in ones)
+    transition = machine.table[state][symbol]
+    assert transition is not None and transition.next_state is not None
+    if transition.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += transition.direction
+    state = transition.next_state
+    if t == 5776:
+      assert state == 1 and head == -34
+      assert sorted(ones) == [
+          -136, -135, -133, -132, -131, -130, -128, -127, -126, -124, -123,
+          -122, -121, -119, -118, -117, -115, -114, -113, -112, -111, -110,
+          -109, -108, -107, -105, -104, -103, -101, -100, -99, -98, -96, -95,
+          -94, -92, -91, -90, -88, -87, -86, -84, -83, -82, -81, -80, -78, -77,
+          -76, -75, -74, -73, -72, -70, -69, -67, -66, -65, -63, -62, -61, -59,
+          -58, -57, -56, -55, -54, -52, -49, -48, -47, -46, -45, -44, -43, -42,
+          -41, -40, -39, -36, -34, -32, -31, -30, -29, -26, -25, -24, -23, -21,
+          -20, -18, -14, -13, -12, -9, -5, -2, -1, 0,
+      ]
+  assert state == 1 and head == -34 and len(ones) == 192
+  return {
+      "original_states": 80,
+      "final_states": 78,
+      "states_saved": 2,
+      "boot_step_cand": 5776,
+      "stage7_step_cand": 43954,
+      "boot_state": state,
+      "boot_head": head,
+      "halting_entries": halting_entries,
+  }
+
+
+def verify_riemann_77_bootstrap(machine: Machine) -> dict[str, object]:
+  """Check the exact blank-tape bootstrap of `riemann_77` and its dirty-stage RM bridge.
+
+  The machine has no bootloader state: from state 0 it reaches the canonical frame at
+  `pc = 5` with logical registers `[m, j, x, f, v] = [2, 5, 0, 2, 2]` after 3,649 steps. The
+  remaining two product iterations and the rest of the stage are recomputed at the phase level
+  used by `Riemann80.Program.rmEval_dirty_to_stage9`, ending at `stageState 9`.
+  """
+  assert machine.states == 77 and machine.symbols == 2
+  halting_entries = [
+      (q, a)
+      for q, row in enumerate(machine.table)
+      for a, transition in enumerate(row)
+      if transition is None
+  ]
+  assert halting_entries == [(67, 0)]
+
+  state = head = 0
+  ones: set[int] = set()
+  for _ in range(3649):
+    symbol = int(head in ones)
+    transition = machine.table[state][symbol]
+    assert transition is not None and transition.next_state is not None
+    if transition.write:
+      ones.add(head)
+    else:
+      ones.discard(head)
+    head += transition.direction
+    state = transition.next_state
+  assert state == 1 and head == -85
+  assert sorted(ones) == [
+      -161, -160, -158, -157, -156, -155, -153, -152, -151, -149, -148, -147,
+      -146, -144, -143, -142, -140, -139, -138, -137, -136, -135, -134, -133,
+      -132, -130, -129, -128, -126, -125, -124, -122, -120, -119, -118, -116,
+      -115, -114, -113, -112, -111, -109, -108, -107, -105, -104, -103, -100,
+      -99, -98, -97, -96, -95, -94, -93, -92, -89, -87, -86, -85, -83, -82,
+      -81, -80, -79, -78, -77, -76, -71, -70, -69, -67, -66, -65, -64, -61,
+      -60, -59, -58, -56, -55, -51, -48, -47, -46, -43, -42, -41, -40, -38,
+      -37, -34, -32, -31, -30, -29, -27, -26, -24, -22, -21, -20, -16, -15,
+      -14, -12, -11, -10, -9, -8, -5, -2, -1, 0,
+  ]
+
+  # Phase-level replay of the dirty stage (`fold`: m <- j + m * (j + v + 1), j <- j + v).
+  def fold(m: int, j: int, v: int) -> tuple[int, int]:
+    return j + m * (j + v + 1), j + v
+
+  m, j = fold(2, 5, 2)
+  m, j = fold(m, j, 0)
+  m, j = fold(m, j, 0)
+  assert (m, j) == (1407, 7)
+  for _ in range(2):
+    j += 1
+    q, r = divmod(m, j + 1)
+    u = j - r
+    assert u > 0
+    m, j = fold(q, r, u)
+    m, j = fold(m, j, 0)
+    m, j = fold(m, j, 0)
+  assert (m, j) == (11404799, 9)
+  digits, b = 0, m
+  while b > 0:
+    b, digits = (b - 1) // (j + 1), digits + 1
+  f = j - digits
+  clock, z = 0, j
+  while z > 0:
+    z, clock = z // 4, clock + 1
+  assert (digits, f, clock) == (8, 1, 2) and f // 2**clock - clock <= 0
+  return {
+      "original_states": 78,
+      "final_states": 77,
+      "states_saved": 1,
+      "boot_step_cand": 3649,
+      "boot_frame_pc": 5,
+      "boot_frame_logical_regs": [2, 5, 0, 2, 2],
+      "dirty_product_value": m,
+      "stage_after_bridge": j,
       "boot_state": state,
       "boot_head": head,
       "halting_entries": halting_entries,
@@ -4225,6 +4391,22 @@ def run_verification(
     print(
         "[PASS] Riemann 80 bootstrap: all 160 cells + canonical pc=47 at"
         " t=1,769 + stage-5 boundary at t=25,047 (state 3, head -3) verified"
+    )
+
+  riemann78_sim = verify_riemann_78_bootstrap(cand_machines["riemann_78"])
+  report["simulations"]["riemann_78"] = riemann78_sim
+  if verbose:
+    print(
+        "[PASS] Riemann 78 bootstrap: canonical pc=58 frame at"
+        " t=5,776 + stage-7 boundary at t=43,954 (state 1, head -34) verified"
+    )
+
+  riemann77_sim = verify_riemann_77_bootstrap(cand_machines["riemann_77"])
+  report["simulations"]["riemann_77"] = riemann77_sim
+  if verbose:
+    print(
+        "[PASS] Riemann 77 bootstrap: canonical pc=5 frame at t=3,649"
+        " (state 1, head -85) + dirty-stage bridge to stage 9 verified"
     )
 
   erdos_sim = verify_erdos_ternary_15_stages(baseline_machines["erdos_ternary_15"], steps)

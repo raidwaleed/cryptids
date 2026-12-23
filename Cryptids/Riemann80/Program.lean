@@ -1078,4 +1078,109 @@ theorem rmHalts_stage5_iff_exists_counterexample :
     | 4 => exact False.elim (not_counterexample_of_deficit_zero h6 hM)
     | k + 5 => exact ⟨k, by simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hM⟩
 
+/-! ## 5. Dirty Mid-Product Boot Bridge (used by `riemann_77`)
+
+The 77-state machine `riemann_77` boots into the canonical frame at `pc = 5` with logical registers
+`[m, j, x, f, v] = [2, 5, 0, 2, 2]`: the zero exit of a `divide` loop in the middle of the product
+phase, with junk values in `m`, `j` and `v`. The remaining two product iterations compute the junk
+value `B = 11404799` (instead of `A_10 - 1`), but the rest of the stage clears every register
+regardless: `β_10(B) = 8`, so the deficit register is `9 - 8 = 1`, the quartering clock is
+`q = quarterClock 9 = 2`, `1 / 2 ^ 2 - 2 = 0`, and the comparison falls through to the clean stage
+boundary `stageState 9` (`n = 11`). This is the same chain of lemmas as `stage_spec`, instantiated
+with concrete register values (`153,459,256` RM steps).
+-/
+
+private theorem offsetDigits_ten_dirty : offsetDigits 10 11404799 = 8 := by
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  rw [offsetDigits]; simp only [show 2 ≤ 10 by decide, ↓reduceDIte]
+  simp [offsetDigits]
+
+private theorem quarterClock_nine : quarterClock 9 = 2 := by
+  simp [quarterClock]
+
+/-- `riemann_77` boot bridge: from the dirty mid-product frame `(pc = 5, [2, 5, 0, 2, 2])` the
+logical program reaches the clean stage boundary `stageState 9` without halting. -/
+theorem rmEval_dirty_to_stage9 : RMEval (mkS 5 2 5 0 2 2) (stageState 9) := by
+  have hfold1 := eval_fold (a := 13) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hfold2 := eval_fold (a := 22) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hfold3 := eval_fold (a := 31) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hdiv := eval_divide (a := 1) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide)
+  -- Rest of the interrupted first product iteration (`m = 2`, `j = 5`, `v = 2`, `f = 2`).
+  have i1 : RMEval (mkS 5 2 5 0 2 2) (mkS 40 1407 7 0 2 0) := by
+    have e0 : RMEval (mkS 5 2 5 0 2 2) (mkS 11 2 5 0 2 2) :=
+      step_dec2_z 5 11 6 (m := 2) (j := 5) (f := 2) (v := 2)
+    have e1 : RMEval (mkS 11 2 5 0 2 2) (mkS 13 2 5 0 2 2) :=
+      (step_dec4_s 11 22 12 (m := 2) (j := 5) (x := 0) (f := 2) (v := 1)).trans
+        (step_inc4 12 13 (m := 2) (j := 5) (x := 0) (f := 2) (v := 1))
+    have e2 : RMEval (mkS 13 2 5 0 2 2) (mkS 22 21 7 0 2 0) := hfold1 2 5 2 2
+    have e3 : RMEval (mkS 22 21 7 0 2 0) (mkS 31 175 7 0 2 0) := hfold2 21 7 2 0
+    have e4 : RMEval (mkS 31 175 7 0 2 0) (mkS 40 1407 7 0 2 0) := hfold3 175 7 2 0
+    exact (((e0.trans e1).trans e2).trans e3).trans e4
+  -- Second product iteration (`B = 1407`, divisor `9`: `q = 156`, `r = 3`, `u = 5`).
+  have i2 : RMEval (mkS 40 1407 7 0 2 0) (mkS 40 114047 8 0 1 0) := by
+    have e0 : RMEval (mkS 40 1407 7 0 2 0) (mkS 0 1407 7 0 1 0) :=
+      (step_dec3_s 40 42 41 (m := 1407) (j := 7) (x := 0) (f := 1) (v := 0)).trans
+        (step_jmp 41 0 (m := 1407) (j := 7) (x := 0) (f := 1) (v := 0))
+    have e1 : RMEval (mkS 0 1407 7 0 1 0) (mkS 1 1407 8 0 1 0) :=
+      step_inc1 0 1 (m := 1407) (j := 7) (x := 0) (f := 1) (v := 0)
+    have e2 : RMEval (mkS 1 1407 8 0 1 0) (mkS 11 156 3 0 1 5) := hdiv 1407 8 1 0
+    have e3 : RMEval (mkS 11 156 3 0 1 5) (mkS 13 156 3 0 1 5) :=
+      (step_dec4_s 11 22 12 (m := 156) (j := 3) (x := 0) (f := 1) (v := 4)).trans
+        (step_inc4 12 13 (m := 156) (j := 3) (x := 0) (f := 1) (v := 4))
+    have e4 : RMEval (mkS 13 156 3 0 1 5) (mkS 22 1407 8 0 1 0) := hfold1 156 3 1 5
+    have e5 : RMEval (mkS 22 1407 8 0 1 0) (mkS 31 12671 8 0 1 0) := hfold2 1407 8 1 0
+    have e6 : RMEval (mkS 31 12671 8 0 1 0) (mkS 40 114047 8 0 1 0) := hfold3 12671 8 1 0
+    exact (((((e0.trans e1).trans e2).trans e3).trans e4).trans e5).trans e6
+  -- Third product iteration (`B = 114047`, divisor `10`: `q = 11404`, `r = 7`, `u = 2`).
+  have i3 : RMEval (mkS 40 114047 8 0 1 0) (mkS 40 11404799 9 0 0 0) := by
+    have e0 : RMEval (mkS 40 114047 8 0 1 0) (mkS 0 114047 8 0 0 0) :=
+      (step_dec3_s 40 42 41 (m := 114047) (j := 8) (x := 0) (f := 0) (v := 0)).trans
+        (step_jmp 41 0 (m := 114047) (j := 8) (x := 0) (f := 0) (v := 0))
+    have e1 : RMEval (mkS 0 114047 8 0 0 0) (mkS 1 114047 9 0 0 0) :=
+      step_inc1 0 1 (m := 114047) (j := 8) (x := 0) (f := 0) (v := 0)
+    have e2 : RMEval (mkS 1 114047 9 0 0 0) (mkS 11 11404 7 0 0 2) := hdiv 114047 9 0 0
+    have e3 : RMEval (mkS 11 11404 7 0 0 2) (mkS 13 11404 7 0 0 2) :=
+      (step_dec4_s 11 22 12 (m := 11404) (j := 7) (x := 0) (f := 0) (v := 1)).trans
+        (step_inc4 12 13 (m := 11404) (j := 7) (x := 0) (f := 0) (v := 1))
+    have e4 : RMEval (mkS 13 11404 7 0 0 2) (mkS 22 114047 9 0 0 0) := hfold1 11404 7 0 2
+    have e5 : RMEval (mkS 22 114047 9 0 0 0) (mkS 31 1140479 9 0 0 0) := hfold2 114047 9 0 0
+    have e6 : RMEval (mkS 31 1140479 9 0 0 0) (mkS 40 11404799 9 0 0 0) := hfold3 1140479 9 0 0
+    exact (((((e0.trans e1).trans e2).trans e3).trans e4).trans e5).trans e6
+  -- Product exit, digit count, width loop and comparison (as in `stage_spec` with `M + 1 = 9`).
+  have hexit : RMEval (mkS 40 11404799 9 0 0 0) (mkS 42 11404799 9 0 0 0) :=
+    step_dec3_z 40 42 41 (m := 11404799) (j := 9) (x := 0) (v := 0)
+  have hdig : RMEval (mkS 42 11404799 9 0 0 0) (mkS 60 0 9 0 1 0) := by
+    have h := eval_digits 11404799 9 (by decide)
+    rw [show (9 + 1 : ℕ) = 10 by rfl, offsetDigits_ten_dirty] at h
+    exact h
+  have hcopy := eval_copy_restore_j (a := 60) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    0 9 0 1 0
+  have hwidth := eval_width_loop 9 9 0 1
+  rw [quarterClock_nine] at hwidth
+  have hto82 : RMEval (mkS 5 2 5 0 2 2) (mkS 82 9 0 2 0 0) :=
+    (((((i1.trans i2).trans i3).trans hexit).trans hdig).trans hcopy).trans hwidth
+  rw [stageState_eq 9]
+  exact hto82.trans ((eval_compare_and_move 9 2 0).2 rfl)
+
+/-- Halting from the dirty `riemann_77` boot frame is halting from `stageState 9`. -/
+theorem rmHalts_dirty_iff_stage9 :
+    RMHalts shuniaLogicalProg (mkS 5 2 5 0 2 2) ↔ RMHalts shuniaLogicalProg (stageState 9) :=
+  rmEval_dirty_to_stage9.halts_iff
+
 end ConjectureMachines.Riemann80.Program
